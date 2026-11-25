@@ -19,18 +19,13 @@ import {
   updateAttempt,
 } from '../../../core/plan';
 import { notReadyReason, readiness } from '../../../core/readiness';
-import {
-  type OtherRun,
-  otherRunFor,
-  type RunInfo,
-  runButtonFor,
-} from '../../../core/runView';
+import { type RunStatus, runButtonFor } from '../../../core/runView';
 import type { Cycle, Plan } from '../../../core/schema';
 import { localInputToUtc, utcToLocalInput } from '../../../core/time';
 import { getPlan, savePlan, updateCycle } from '../../../data/repo';
 import { useCycles } from '../../../ui/hooks/useCycles';
 import { usePlan } from '../../../ui/hooks/usePlan';
-import { useRuns } from '../../../ui/hooks/useRuns';
+import { useRunStatus } from '../../../ui/hooks/useRunStatus';
 import { AttemptTable } from '../components/AttemptTable';
 import { startDryRun } from '../components/dryRunLauncher';
 import { GroupsPanel } from '../components/GroupsPanel';
@@ -40,7 +35,7 @@ import { KebabMenu, type MenuItem } from '../components/KebabMenu';
 import { KindBadge } from '../components/KindBadge';
 import { QuickAdd } from '../components/QuickAdd';
 import { ReadinessChecklist } from '../components/ReadinessChecklist';
-import { RunButton, StartOverConfirm } from '../components/RunButton';
+import { ReplaceRunConfirm, RunButton } from '../components/RunButton';
 import { RunChip } from '../components/RunChip';
 import { StatusChip } from '../components/StatusChip';
 import { CARD, FIELD, LABEL, RING } from '../components/styles';
@@ -206,27 +201,26 @@ function CycleHeader({
   cycle,
   status,
   plan,
-  runInfo,
-  activeCycleId,
-  other,
+  runStatus,
+  names,
 }: {
   cycle: Cycle;
   status: CycleStatus | null;
   plan: Plan | null;
-  runInfo: RunInfo | undefined;
-  activeCycleId: string | null;
-  other: OtherRun | undefined;
+  runStatus: RunStatus;
+  names: Record<string, string>;
 }) {
   const planSize = plan?.attempts.length ?? 0;
   const blockedReason = plan
     ? notReadyReason(readiness(cycle, plan))
     : undefined;
+  const ownsRun = runStatus.run?.cycleId === cycle.id;
+  const running = ownsRun && runStatus.run?.status === 'running';
   const startOver = runButtonFor(
-    runInfo,
+    runStatus,
     planSize,
-    activeCycleId,
     cycle.id,
-    other,
+    names,
     blockedReason,
   ).startOver;
   const [restarting, setRestarting] = useState(false);
@@ -243,12 +237,12 @@ function CycleHeader({
         opened.catch((e: unknown) => setMenuError(message(e)));
       },
     },
-    ...(runInfo && startOver
+    ...(ownsRun && startOver
       ? [
           {
             label: 'Start over',
             hint: startOver.enabled
-              ? runInfo.status === 'running'
+              ? running
                 ? 'Replace the run in progress with a new one.'
                 : 'Replace the last run with a new one.'
               : startOver.reason,
@@ -267,7 +261,7 @@ function CycleHeader({
         {status && (
           <div className="flex flex-wrap items-center gap-2 pt-2">
             <StatusChip status={status} />
-            <RunChip info={runInfo} />
+            <RunChip status={runStatus} cycleId={cycle.id} />
           </div>
         )}
       </div>
@@ -295,7 +289,7 @@ function CycleHeader({
               A <strong>run</strong> is registration day: the side panel shows
               the next CRN and copies it, and you tell it what happened. It
               works from a frozen copy of this plan, so later edits do not
-              change a run in progress. Each cycle has its own run, and the
+              change a run in progress. There is one run at a time, and the
               cycle must be Ready first. <strong>Start over</strong> replaces
               it. A <strong>dry run</strong> is only practice and needs no
               checklist.
@@ -304,18 +298,25 @@ function CycleHeader({
           <RunButton
             cycleId={cycle.id}
             planSize={planSize}
-            info={runInfo}
-            activeCycleId={activeCycleId}
-            other={other}
+            status={runStatus}
+            names={names}
             notReadyReason={blockedReason}
           />
           <KebabMenu label={`More actions for ${cycle.name}`} items={menu} />
         </div>
       </div>
       {restarting && (
-        <StartOverConfirm
+        <ReplaceRunConfirm
           cycleId={cycle.id}
-          running={runInfo?.status === 'running'}
+          title={
+            running ? 'Replace the run in progress?' : 'Replace the last run?'
+          }
+          confirmLabel="Start over"
+          body={
+            running
+              ? 'Everything recorded in this run is lost and a fresh run begins at the first course.'
+              : 'The last run is replaced by a fresh one that begins at the first course.'
+          }
           onDone={() => setRestarting(false)}
         />
       )}
@@ -324,7 +325,7 @@ function CycleHeader({
           {menuError}
         </p>
       )}
-      {runInfo?.status === 'running' && (
+      {running && (
         <p className="rounded-lg border border-[var(--run-accent)] bg-[var(--run-accent-bg)] px-3 py-2 text-sm">
           A run is in progress for this cycle. Edits here will not change it.
         </p>
@@ -337,7 +338,7 @@ export function CycleEditorScreen({ id }: { id: string }) {
   const { loading, data: cycles } = useCycles();
   const { data: plan, error: planError } = usePlan(id);
   const cycle = cycles.find((c) => c.id === id);
-  const { runs, activeCycleId } = useRuns();
+  const { status: runStatus } = useRunStatus();
   const names = Object.fromEntries(cycles.map((c) => [c.id, c.name]));
   const [actionError, setActionError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -453,9 +454,8 @@ export function CycleEditorScreen({ id }: { id: string }) {
               cycle={cycle}
               status={plan ? cycleStatus(cycle, plan, Date.now()) : null}
               plan={plan}
-              runInfo={runs[id]}
-              activeCycleId={activeCycleId}
-              other={otherRunFor(activeCycleId, id, runs, names)}
+              runStatus={runStatus}
+              names={names}
             />
             {planError && (
               <p role="alert" className="mb-4 text-sm text-[var(--run-alert)]">

@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { cycleStatus } from '../../../core/cycleStatus';
 import { needsBackup } from '../../../core/format';
 import { emptyPlan } from '../../../core/plan';
-import { otherRunFor } from '../../../core/runView';
 import { samplePlan } from '../../../core/sample';
 import type { Cycle } from '../../../core/schema';
 import {
@@ -15,13 +14,12 @@ import {
 import { useBackupMeta } from '../../../ui/hooks/useBackupMeta';
 import { useCycles } from '../../../ui/hooks/useCycles';
 import { usePlans } from '../../../ui/hooks/usePlans';
-import { useRuns } from '../../../ui/hooks/useRuns';
+import { useRunStatus } from '../../../ui/hooks/useRunStatus';
 import { BackupNudge } from '../components/BackupNudge';
 import { CycleRow } from '../components/CycleRow';
 import { InfoTip } from '../components/InfoTip';
 import { KebabMenu } from '../components/KebabMenu';
 import { NewCycleForm } from '../components/NewCycleForm';
-import { discardRunFor } from '../components/RunButton';
 import { BTN_PRIMARY } from '../components/styles';
 
 /** Latest opening first, so the newest cycle is at the top. */
@@ -39,7 +37,7 @@ export function CyclesScreen({
 }) {
   const { loading, data: cycles, unreadable, error } = useCycles();
   const plans = usePlans(cycles);
-  const { runs, activeCycleId } = useRuns();
+  const { status: runStatus } = useRunStatus();
   const backup = useBackupMeta();
   const names = Object.fromEntries(cycles.map((c) => [c.id, c.name]));
   const [creating, setCreating] = useState(false);
@@ -174,15 +172,9 @@ export function CyclesScreen({
                     navigate(`/cycle/${encodeURIComponent(cycle.id)}`)
                   }
                   onDuplicate={() => duplicateCycle(cycle.id)}
-                  onDelete={async () => {
-                    // Remove its run first. If that fails, the cycle stays.
-                    if (runs[cycle.id]) await discardRunFor(cycle.id);
-                    await deleteCycle(cycle.id);
-                  }}
-                  runInfo={runs[cycle.id]}
-                  activeCycleId={activeCycleId}
-                  other={otherRunFor(activeCycleId, cycle.id, runs, names)}
-                  onRemoveRun={() => discardRunFor(cycle.id)}
+                  onDelete={() => deleteCycle(cycle.id)}
+                  runStatus={runStatus}
+                  names={names}
                 />
               );
             })}

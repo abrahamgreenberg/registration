@@ -1,7 +1,6 @@
 import {
   ArrowRight,
   Copy,
-  Eraser,
   FlaskConical,
   RotateCcw,
   Trash2,
@@ -10,18 +9,14 @@ import { useState } from 'react';
 import type { CycleStatus } from '../../../core/cycleStatus';
 import { KIND_INFO } from '../../../core/kinds';
 import { notReadyReason, readiness } from '../../../core/readiness';
-import {
-  type OtherRun,
-  type RunInfo,
-  runButtonFor,
-} from '../../../core/runView';
+import { type RunStatus, runButtonFor } from '../../../core/runView';
 import type { Cycle, Plan } from '../../../core/schema';
 import { formatOpens } from '../../../core/time';
 import { ConfirmDialog } from './ConfirmDialog';
 import { startDryRun } from './dryRunLauncher';
 import { KebabMenu, type MenuItem } from './KebabMenu';
 import { KindIcon } from './KindBadge';
-import { RunButton, StartOverConfirm } from './RunButton';
+import { ReplaceRunConfirm, RunButton } from './RunButton';
 import { RunChip } from './RunChip';
 import { StatusChip } from './StatusChip';
 import { BTN, CARD } from './styles';
@@ -52,15 +47,12 @@ type Props = {
   onOpen: () => void;
   onDuplicate: () => Promise<unknown>;
   onDelete: () => Promise<unknown>;
-  /** The run record for this cycle, if there is one. */
-  runInfo?: RunInfo;
-  activeCycleId: string | null;
-  other?: OtherRun;
-  /** Removes this cycle's run. Should reject if it cannot. */
-  onRemoveRun: () => Promise<unknown>;
+  runStatus: RunStatus;
+  /** Cycle names by id, for saying whose run would be replaced. */
+  names: Record<string, string>;
 };
 
-type Pending = 'delete' | 'removeRun' | 'startOver' | null;
+type Pending = 'delete' | 'startOver' | null;
 
 export function CycleRow({
   cycle,
@@ -69,22 +61,20 @@ export function CycleRow({
   onOpen,
   onDuplicate,
   onDelete,
-  runInfo,
-  activeCycleId,
-  other,
-  onRemoveRun,
+  runStatus,
+  names,
 }: Props) {
   const [pending, setPending] = useState<Pending>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const steps = readiness(cycle, plan);
   const blockedReason = notReadyReason(steps);
+  const ownsRun = runStatus.run?.cycleId === cycle.id;
   const startOver = runButtonFor(
-    runInfo,
+    runStatus,
     plan.attempts.length,
-    activeCycleId,
     cycle.id,
-    other,
+    names,
     blockedReason,
   ).startOver;
 
@@ -123,12 +113,12 @@ export function CycleRow({
       icon: <Copy className="h-4 w-4" />,
       onSelect: () => void run('duplicate', onDuplicate),
     },
-    ...(runInfo && startOver
+    ...(ownsRun && startOver
       ? [
           {
             label: 'Start over',
             hint: startOver.enabled
-              ? runInfo.status === 'running'
+              ? runStatus.run?.status === 'running'
                 ? 'Replace the run in progress with a new one.'
                 : 'Replace the last run with a new one.'
               : startOver.reason,
@@ -138,19 +128,9 @@ export function CycleRow({
           },
         ]
       : []),
-    ...(runInfo
-      ? [
-          {
-            label: 'Remove run',
-            hint: 'Forget the run record. The courses stay.',
-            icon: <Eraser className="h-4 w-4" />,
-            onSelect: () => setPending('removeRun'),
-          },
-        ]
-      : []),
     {
       label: 'Delete cycle',
-      hint: runInfo ? 'Also removes its run.' : 'Removes it and its courses.',
+      hint: 'Removes it and its courses.',
       icon: <Trash2 className="h-4 w-4" />,
       danger: true,
       onSelect: () => setPending('delete'),
@@ -186,7 +166,7 @@ export function CycleRow({
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h2 className="m-0 truncate text-lg font-semibold">{cycle.name}</h2>
             <StatusChip status={status} />
-            <RunChip info={runInfo} />
+            <RunChip status={runStatus} cycleId={cycle.id} />
           </div>
           <p className="mt-0.5 text-sm text-[var(--run-muted)]">
             {KIND_INFO[cycle.kind].label} · opens{' '}
@@ -208,9 +188,8 @@ export function CycleRow({
           <RunButton
             cycleId={cycle.id}
             planSize={plan.attempts.length}
-            info={runInfo}
-            activeCycleId={activeCycleId}
-            other={other}
+            status={runStatus}
+            names={names}
             notReadyReason={blockedReason}
           />
           <button
@@ -227,31 +206,31 @@ export function CycleRow({
       </div>
 
       {pending === 'startOver' && (
-        <StartOverConfirm
+        <ReplaceRunConfirm
           cycleId={cycle.id}
-          running={runInfo?.status === 'running'}
+          title={
+            runStatus.run?.status === 'running'
+              ? 'Replace the run in progress?'
+              : 'Replace the last run?'
+          }
+          confirmLabel="Start over"
+          body={
+            runStatus.run?.status === 'running'
+              ? 'Everything recorded in this run is lost and a fresh run begins at the first course.'
+              : 'The last run is replaced by a fresh one that begins at the first course.'
+          }
           onDone={() => setPending(null)}
         />
       )}
-      {(pending === 'delete' || pending === 'removeRun') && (
+      {pending === 'delete' && (
         <ConfirmDialog
-          title={
-            pending === 'delete' ? 'Delete this cycle?' : 'Remove this run?'
-          }
-          confirmLabel={pending === 'delete' ? 'Delete' : 'Remove run'}
+          title="Delete this cycle?"
+          confirmLabel="Delete"
           busy={busy}
-          onConfirm={() =>
-            void (pending === 'delete'
-              ? run('delete', onDelete)
-              : run('remove the run', onRemoveRun))
-          }
+          onConfirm={() => void run('delete', onDelete)}
           onCancel={() => setPending(null)}
         >
-          {pending === 'delete'
-            ? `“${cycle.name}” and its courses will be deleted.${
-                runInfo ? ' Its run is removed too.' : ''
-              }`
-            : 'The run record is forgotten. The cycle and its courses stay.'}
+          {`“${cycle.name}” and its courses will be deleted.`}
         </ConfirmDialog>
       )}
       {error && (

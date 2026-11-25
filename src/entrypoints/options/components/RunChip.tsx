@@ -1,9 +1,15 @@
 import { History, Play } from 'lucide-react';
-import { type RunInfo, runChipFor } from '../../../core/runView';
+import { type RunStatus, runChipFor } from '../../../core/runView';
 
-/** "Run in progress" (blue) or "Ran Nov 24" (grey); nothing without a run. */
-export function RunChip({ info }: { info: RunInfo | undefined }) {
-  const chip = runChipFor(info, Date.now());
+/** "Run in progress" (blue) or "Ran Nov 24" (grey); nothing for a cycle that never ran. */
+export function RunChip({
+  status,
+  cycleId,
+}: {
+  status: RunStatus;
+  cycleId: string;
+}) {
+  const chip = runChipFor(status, cycleId, Date.now());
   if (!chip) return null;
   const blue = chip.tone === 'blue';
   const Icon = blue ? Play : History;

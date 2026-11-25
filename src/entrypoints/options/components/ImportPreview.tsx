@@ -8,17 +8,16 @@ import { importPreviewText, plural } from '../../../core/format';
 import { newId } from '../../../core/ids';
 import { listCycles, writeImport } from '../../../data/repo';
 import { useCycles } from '../../../ui/hooks/useCycles';
-import { loadRuns, useRuns } from '../../../ui/hooks/useRuns';
+import { loadRunStatus, useRunStatus } from '../../../ui/hooks/useRunStatus';
 import { RUN_IN_PROGRESS_TEXT, runImport } from '../../../ui/importFlow';
 import { exportBackup } from './BackupPanel';
 import { ConfirmDialog } from './ConfirmDialog';
 import { InfoTip } from './InfoTip';
-import { discardRunFor } from './RunButton';
 import { BTN_PRIMARY } from './styles';
 
 export function ImportPreview({ result }: { result: ParseResult }) {
   const { data: cycles } = useCycles();
-  const { runs } = useRuns();
+  const { status: runStatus } = useRunStatus();
   const groupName = useId();
   const [mode, setMode] = useState<ImportMode>('copies');
   const [confirming, setConfirming] = useState(false);
@@ -43,7 +42,7 @@ export function ImportPreview({ result }: { result: ParseResult }) {
   }
 
   const summary = summarizeBackup(result.file);
-  const running = Object.values(runs).some((r) => r.status === 'running');
+  const running = runStatus.run?.status === 'running';
   const replacing = mode === 'replace';
   const blocked = replacing && running;
 
@@ -53,8 +52,7 @@ export function ImportPreview({ result }: { result: ParseResult }) {
     setStatus(null);
     const outcome = await runImport(result.file, mode, {
       listCycles: async () => (await listCycles()).cycles,
-      loadRuns,
-      discardRun: discardRunFor,
+      loadRunStatus,
       writeImport,
       now: () => Date.now(),
       newId,

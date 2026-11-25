@@ -23,11 +23,11 @@ export type ActionCode =
   | 'started'
   | 'resumed'
   | 'already_ended'
+  | 'other_run_active'
   | 'applied'
   | 'undone'
   | 'copied'
   | 'ended'
-  | 'discarded'
   | 'setting_saved'
   | 'ignored_duplicate'
   | 'stale'
@@ -54,6 +54,11 @@ export type ActionResult = {
 };
 
 export interface ProtocolMap {
+  /**
+   * Starts, or resumes, the one run. `restart` replaces whatever run there is
+   * (this cycle's, another's, or one that cannot be read); without it, another
+   * cycle's run in progress refuses the start.
+   */
   startRun(data: { cycleId: string; restart?: boolean }): ActionResult;
   applyOutcome(data: {
     outcome: Outcome;
@@ -62,8 +67,8 @@ export interface ProtocolMap {
   undo(): ActionResult;
   copyNext(): ActionResult;
   setAutoCopy(data: { value: boolean }): ActionResult;
+  /** Clears the run (a dry run if one is showing), finished or not. */
   endRun(): ActionResult;
-  discardRun(data: { cycleId: string }): ActionResult;
   /** A practice run: the same as a run, but only kept in memory. */
   startDryRun(data: { cycleId: string }): ActionResult;
   endDryRun(): ActionResult;

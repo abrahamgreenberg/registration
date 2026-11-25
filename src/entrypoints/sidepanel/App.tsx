@@ -4,7 +4,7 @@ import { groupColorIndexes } from '../../core/plan';
 import { useCycles } from '../../ui/hooks/useCycles';
 import { useRun } from '../../ui/hooks/useRun';
 import { useRunActions } from '../../ui/hooks/useRunActions';
-import { useRuns } from '../../ui/hooks/useRuns';
+import { useRunStatus } from '../../ui/hooks/useRunStatus';
 import { isTypingTarget } from '../../ui/isTypingTarget';
 import {
   frozenText,
@@ -41,10 +41,9 @@ function Frame({ children }: { children: React.ReactNode }) {
 export default function App() {
   const { loading, run, dry, state, nextUp, summary, unreadable, error } =
     useRun();
-  const { runs, activeCycleId } = useRuns();
+  const { status: runStatus } = useRunStatus();
   // A real run in progress that the practice run is sitting on top of.
-  const realRunWaiting =
-    dry && activeCycleId !== null && runs[activeCycleId]?.status === 'running';
+  const realRunWaiting = dry && runStatus.run?.status === 'running';
   const { data: cycles, loading: cyclesLoading } = useCycles();
   const actions = useRunActions({ run, state, nextUp, dry });
   const cycleName = cycles.find((c) => c.id === run?.cycleId)?.name;

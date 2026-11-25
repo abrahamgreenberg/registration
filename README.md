@@ -55,7 +55,8 @@ list in a side panel while you register on the school's site yourself.
 - **A run** freezes a copy of the cycle's plan when you start it. Later edits
   to the cycle never change a run in progress. Each outcome you record is saved,
   so closing the panel, restarting the browser or reloading the extension loses
-  nothing.
+  nothing. There is only ever one run. Starting a run stamps its cycle with the
+  date it last ran; that date is all that is kept once the run is cleared.
 - **The side panel** shows the next course with its CRN in large type, what each
   outcome will do, four big buttons (Registered, Waitlisted, Full, Skip), Undo,
   and the whole queue with a status on every course. When the run is over it
@@ -70,16 +71,18 @@ list in a side panel while you register on the school's site yourself.
   the run is finished.
 - Cycle rows show a "Run in progress" or "Ran Nov 24" chip with a Start,
   Resume or View last run button, and a "⋯" menu with Try a dry run, Start
-  over, Remove run, Duplicate and Delete.
+  over (on the cycle that has the run), Duplicate and Delete. "Ran Nov 24" is
+  the last time a run was started on that cycle; it is not saved in backups.
 - **A run needs a Ready cycle.** Start run is disabled (and the service worker
   refuses) until the checklist is finished. Resuming a run in progress never
   needs it, because the run has its own frozen plan.
-- **Runs are independent.** Every cycle can have its own run at the same time;
-  starting one never stops another. The side panel, the toolbar badge and the
-  global shortcuts follow whichever run you started or resumed last. **Start
-  over** replaces a cycle's run, in progress or finished, after a warning.
-  A **dry run** is always allowed, even with a run in progress, and never needs
-  the checklist.
+- **One run at a time.** The side panel, the toolbar badge and the global
+  shortcuts follow it. Starting a run on another cycle while one is in progress
+  asks first, then replaces it; a finished run is replaced without asking.
+  **Start over** replaces this cycle's run, in progress or finished, after a
+  warning. **Done** at the end of a run clears it. A **dry run** is always
+  allowed, even with a run in progress, and never needs the checklist or sets
+  the "Ran" date.
 - Cycles are listed latest opening first.
 
 ## The rules
@@ -259,7 +262,8 @@ src/
 9. Routing is a small hash-route hook, with no router library.
 10. The rules engine derives a run by replaying events over the plan. A dry
     run is never stored (only a fingerprint of the rehearsed plan is, so the checklist can tick).
-11. Only the service worker writes runs. `runRepo.write.ts` is imported only from
+11. There is one run (`currentRun`) and one record of when each cycle last ran
+    (`lastRan`, kept out of cycles and backups). Only the service worker writes runs. `runRepo.write.ts` is imported only from
     `src/background`; a test enforces it. The service worker keeps no run state
     in memory: every action reads, changes and writes inside one lock.
 12. The extension never clicks or submits anything on a website. No content

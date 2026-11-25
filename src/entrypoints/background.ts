@@ -19,7 +19,6 @@ export default defineBackground(() => {
   onMessage('copyNext', () => handlers.copyNext());
   onMessage('setAutoCopy', ({ data }) => handlers.setAutoCopy(data));
   onMessage('endRun', () => handlers.endRun());
-  onMessage('discardRun', ({ data }) => handlers.discardRun(data));
   onMessage('startDryRun', ({ data }) => handlers.startDryRun(data));
   onMessage('endDryRun', () => handlers.endDryRun());
 

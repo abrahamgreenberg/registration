@@ -11,13 +11,13 @@ import {
 } from '../core/run';
 import type { Run } from '../core/runSchema';
 import { getCycle, getPlan, updateCycle } from '../data/repo';
-import { getActiveRun, getDryRun, getRun } from '../data/runRepo.read';
+import { getCurrentRun, getDryRun } from '../data/runRepo.read';
 import {
   deleteDryRun,
   deleteRun,
   saveDryRun,
   saveRun,
-  setActiveRun,
+  startRun,
 } from '../data/runRepo.write';
 import type { ActionCode, ActionResult, RunView } from '../messaging/protocol';
 import { withLock } from './lock';
@@ -116,28 +116,7 @@ export function createHandlers({ now, effects }: HandlerDeps) {
   > {
     const dry = await currentDry();
     if (dry) return { run: dry, dry: true };
-    const active = await getActiveRun();
-    if (active.unreadable) {
-      return {
-        failure: result(
-          false,
-          'run_unreadable',
-          'The active-run record is unreadable. Nothing was changed.',
-          null,
-        ),
-      };
-    }
-    if (active.cycleId === null) {
-      return {
-        failure: result(
-          false,
-          'no_active_run',
-          'There is no active run.',
-          null,
-        ),
-      };
-    }
-    const read = await getRun(active.cycleId);
+    const read = await getCurrentRun();
     if (read.kind === 'unreadable') {
       return {
         failure: result(false, 'run_unreadable', read.message, null),
@@ -165,11 +144,8 @@ export function createHandlers({ now, effects }: HandlerDeps) {
       run = practice;
       dry = true;
     } else {
-      const active = await getActiveRun();
-      if (active.cycleId !== null) {
-        const read = await getRun(active.cycleId);
-        if (read.kind === 'ok') run = read.run;
-      }
+      const read = await getCurrentRun();
+      if (read.kind === 'ok') run = read.run;
     }
     try {
       await effects.setBadge(run, dry);
@@ -234,35 +210,28 @@ export function createHandlers({ now, effects }: HandlerDeps) {
         // Going to a real run always leaves any practice run behind.
         await deleteDryRun();
 
-        const existing = await getRun(input.cycleId);
-        if (existing.kind === 'unreadable') {
+        const existing = await getCurrentRun();
+        if (existing.kind === 'unreadable' && input.restart !== true) {
           return result(false, 'run_unreadable', existing.message, null);
         }
-        // Runs are independent: another cycle's run never blocks this one.
-        // Resuming and viewing need no checks; the plan is already frozen.
         if (existing.kind === 'ok' && input.restart !== true) {
-          if (existing.run.endedAt === null) {
-            const active = await getActiveRun();
-            if (active.cycleId !== input.cycleId)
-              await setActiveRun(input.cycleId);
-            return result(true, 'resumed', 'Resumed the run.', existing.run);
+          const { run } = existing;
+          // Resuming and viewing need no checks; the plan is already frozen.
+          if (run.cycleId === input.cycleId) {
+            return run.endedAt === null
+              ? result(true, 'resumed', 'Resumed the run.', run)
+              : result(true, 'already_ended', 'This run has ended.', run);
           }
-          return result(
-            true,
-            'already_ended',
-            'This run has ended.',
-            existing.run,
-          );
-        }
-
-        const active = await getActiveRun();
-        if (active.unreadable) {
-          return result(
-            false,
-            'run_unreadable',
-            'The active-run record is unreadable. Nothing was changed.',
-            null,
-          );
+          // Another cycle's run in progress is only replaced on purpose. One
+          // that is over has nothing left to lose.
+          if (run.endedAt === null) {
+            return result(
+              false,
+              'other_run_active',
+              'Another cycle’s run is in progress. Replace it to start this one.',
+              run,
+            );
+          }
         }
 
         const plan = await getPlan(input.cycleId);
@@ -284,7 +253,7 @@ export function createHandlers({ now, effects }: HandlerDeps) {
           );
         }
         const run = createRun(plan, input.cycleId, now());
-        await saveRun(run, { active: input.cycleId });
+        await startRun(run);
         return result(true, 'started', 'Started the run.', run);
       }),
 
@@ -401,22 +370,19 @@ export function createHandlers({ now, effects }: HandlerDeps) {
     endRun: () =>
       guarded(async () => {
         const loaded = await loadActive();
-        if ('failure' in loaded) return loaded.failure;
+        if ('failure' in loaded) {
+          // Nothing to clear is as good as cleared.
+          if (loaded.failure.code === 'no_active_run') {
+            return result(true, 'ended', 'There was no run.', null);
+          }
+          return loaded.failure;
+        }
         if (loaded.dry) {
           await deleteDryRun();
           return result(true, 'ended', 'Left the dry run.', null);
         }
-        if (loaded.run.endedAt !== null) {
-          return result(
-            true,
-            'ended',
-            'The run had already ended.',
-            loaded.run,
-          );
-        }
-        const run = { ...loaded.run, endedAt: now() };
-        await saveRun(run);
-        return result(true, 'ended', 'Ended the run.', run);
+        await deleteRun();
+        return result(true, 'ended', 'Ended the run.', null);
       }),
 
     /**
@@ -454,27 +420,6 @@ export function createHandlers({ now, effects }: HandlerDeps) {
       guarded(async () => {
         await deleteDryRun();
         return result(true, 'ended', 'Left the dry run.', null);
-      }),
-
-    discardRun: (input: { cycleId: string }) =>
-      guarded(async () => {
-        const read = await getRun(input.cycleId);
-        if (read.kind === 'unreadable') {
-          return result(false, 'run_unreadable', read.message, null);
-        }
-        if (read.kind === 'none') {
-          return result(
-            true,
-            'discarded',
-            'There was no run to discard.',
-            null,
-          );
-        }
-        const active = await getActiveRun();
-        await deleteRun(input.cycleId, {
-          clearActive: active.cycleId === input.cycleId,
-        });
-        return result(true, 'discarded', 'Discarded the run.', null);
       }),
   };
 }

@@ -1,11 +1,21 @@
 // Pure: what the run chip and the run button say for a cycle.
 
+/** The one stored run, as the cycle list needs to see it. */
 export type RunInfo = {
-  status: 'running' | 'finished' | 'ended';
+  cycleId: string;
+  /** Running until it finishes or ends. */
+  status: 'running' | 'finished';
   startedAt: number;
-  endedAt: number | null;
-  /** The record exists but could not be read. */
+};
+
+/** Everything the cycle screens know about runs. */
+export type RunStatus = {
+  /** The one run, if there is one. */
+  run: RunInfo | null;
+  /** A run is stored but could not be read. */
   unreadable: boolean;
+  /** When each cycle's run was last started. */
+  lastRan: Record<string, number>;
 };
 
 export type RunChipInfo = { label: string; tone: 'blue' | 'grey' };
@@ -20,34 +30,19 @@ function shortDate(at: number, now: number): string {
   }).format(new Date(at));
 }
 
+/** "Run in progress" for the cycle that has the run, else "Ran Nov 24". */
 export function runChipFor(
-  info: RunInfo | undefined,
+  status: RunStatus,
+  cycleId: string,
   now: number,
 ): RunChipInfo | null {
-  if (!info) return null;
-  if (info.unreadable) return { label: 'Run unreadable', tone: 'grey' };
-  if (info.status === 'running')
+  if (status.run?.cycleId === cycleId && status.run.status === 'running') {
     return { label: 'Run in progress', tone: 'blue' };
-  return {
-    label: `Ran ${shortDate(info.endedAt ?? info.startedAt, now)}`,
-    tone: 'grey',
-  };
-}
-
-/** The cycle whose run is active, when it is not the cycle being asked about. */
-export type OtherRun = { name: string; running: boolean };
-
-export function otherRunFor(
-  activeCycleId: string | null,
-  thisCycleId: string,
-  runs: Record<string, RunInfo>,
-  names: Record<string, string>,
-): OtherRun | undefined {
-  if (activeCycleId === null || activeCycleId === thisCycleId) return undefined;
-  return {
-    name: names[activeCycleId] ?? 'another cycle',
-    running: runs[activeCycleId]?.status === 'running',
-  };
+  }
+  const at = status.lastRan[cycleId];
+  return at === undefined
+    ? null
+    : { label: `Ran ${shortDate(at, now)}`, tone: 'grey' };
 }
 
 export type RunButtonInfo = {
@@ -55,87 +50,58 @@ export type RunButtonInfo = {
   enabled: boolean;
   reason?: string;
   /**
-   * True when a run already exists (in progress, finished or ended): the
-   * menu offers "Start over", which replaces it and must be confirmed.
+   * What starting this run would throw away (another cycle's run in progress,
+   * or a run that cannot be read), or null when nothing is lost. When set, the
+   * start must be confirmed.
    */
-  needsRestartConfirm: boolean;
-  /** "Start over", when one is offered. */
+  replaces: string | null;
+  /**
+   * "Start over", offered when this cycle owns the run: it replaces that run
+   * with a fresh one and must be confirmed.
+   */
   startOver: { enabled: boolean; reason?: string } | null;
 };
 
 /**
- * Runs are independent: each cycle has its own, and starting one never stops
- * another. `activeCycleId` is only the run the panel is showing.
- *
- * A new run, or one that replaces an old run, needs a ready cycle
- * (`notReadyReason` says why not; leave it out when ready). Resuming a run that
- * already exists never does: its plan is frozen.
+ * There is one run. This cycle either owns it (Resume while it is going, View
+ * last run once it is over) or can start a new one, which replaces whatever run
+ * there is. A new run needs a ready cycle (`notReadyReason` says why not; leave
+ * it out when ready). Resuming never does: the run's plan is frozen.
  */
 export function runButtonFor(
-  info: RunInfo | undefined,
+  status: RunStatus,
   planSize: number,
-  activeCycleId: string | null,
   thisCycleId: string,
-  other?: OtherRun,
+  names: Record<string, string>,
   notReadyReason?: string,
 ): RunButtonInfo {
-  const otherActive =
-    activeCycleId !== null && activeCycleId !== thisCycleId ? other : undefined;
-
-  if (info?.unreadable) {
-    return {
-      label: 'View last run',
-      enabled: false,
-      reason: 'This run could not be read',
-      needsRestartConfirm: false,
-      startOver: null,
-    };
-  }
-
   // Why a fresh run cannot be started right now, if it cannot.
   const cannotStart =
-    planSize === 0
-      ? 'Add at least one course first'
-      : notReadyReason !== undefined
-        ? notReadyReason
-        : undefined;
+    planSize === 0 ? 'Add at least one course first' : notReadyReason;
   const startOver = cannotStart
     ? { enabled: false, reason: cannotStart }
     : { enabled: true };
 
-  // A run already exists for this cycle. It uses its frozen plan, so an edited
-  // or emptied plan does not matter.
-  if (info?.status === 'running') {
+  const { run } = status;
+  if (run?.cycleId === thisCycleId) {
     return {
-      label: 'Resume run',
+      label: run.status === 'running' ? 'Resume run' : 'View last run',
       enabled: true,
-      needsRestartConfirm: true,
+      replaces: null,
       startOver,
     };
   }
 
-  if (info) {
-    // The panel shows one run at a time, so another cycle's run in the panel
-    // blocks viewing this one. Resuming that run (or ending it) frees it.
-    const blocked = otherActive
-      ? otherActive.running
-        ? `The panel is following the run for ${otherActive.name}`
-        : `The panel is showing the last run for ${otherActive.name}`
-      : undefined;
-    return {
-      label: 'View last run',
-      enabled: blocked === undefined,
-      ...(blocked ? { reason: blocked } : {}),
-      needsRestartConfirm: true,
-      startOver,
-    };
-  }
-
+  const replaces = status.unreadable
+    ? 'The saved run could not be read. Starting this run replaces it.'
+    : run?.status === 'running'
+      ? `The run in progress for ${names[run.cycleId] ?? 'another cycle'} will be lost.`
+      : null;
   return {
     label: 'Start run',
     enabled: cannotStart === undefined,
     ...(cannotStart ? { reason: cannotStart } : {}),
-    needsRestartConfirm: false,
+    replaces,
     startOver: null,
   };
 }

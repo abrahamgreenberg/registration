@@ -20,7 +20,11 @@ export const Run = z.object({
   lastAppliedAt: z.number().default(0),
 });
 
-export const ActiveRun = z.object({ cycleId: z.string().nullable() });
+/**
+ * When each cycle's run was last started, by cycle id. Kept apart from the
+ * cycle on purpose: it describes this browser, so it never goes in a backup.
+ */
+export const LastRan = z.record(z.string(), z.number());
 
 export type Run = z.infer<typeof Run>;
-export type ActiveRun = z.infer<typeof ActiveRun>;
+export type LastRan = z.infer<typeof LastRan>;

@@ -7,7 +7,7 @@ import { replay } from '../../core/engine';
 import { planFingerprint } from '../../core/readiness';
 import { Run } from '../../core/runSchema';
 import type { Plan } from '../../core/schema';
-import { activeRunKey, runKey } from '../../data/keys';
+import { currentRunKey, lastRanKey } from '../../data/keys';
 import {
   createCycle,
   deleteCycle,
@@ -15,7 +15,7 @@ import {
   savePlan,
   updateCycle,
 } from '../../data/repo';
-import { getActiveRun, getDryRun, getRun } from '../../data/runRepo.read';
+import { getCurrentRun, getDryRun, getLastRan } from '../../data/runRepo.read';
 import { createHandlers } from '../handlers';
 
 const clock = { t: 1_000_000 };
@@ -67,9 +67,11 @@ async function cycleWith(n: number, name = 'Fall', ready = true) {
   return { cycle, plan };
 }
 
+/** The one stored run, which must belong to `cycleId`. */
 const stored = async (cycleId: string) => {
-  const read = await getRun(cycleId);
+  const read = await getCurrentRun();
   if (read.kind !== 'ok') throw new Error(`no run stored (${read.kind})`);
+  expect(read.run.cycleId).toBe(cycleId);
   return read.run;
 };
 
@@ -87,7 +89,7 @@ beforeEach(() => {
 });
 
 describe('startRun', () => {
-  it('snapshots the plan, makes the run active and shows rank 1', async () => {
+  it('snapshots the plan, stamps the cycle as last run and shows rank 1', async () => {
     const { cycle, plan } = await cycleWith(3);
     const res = await handlers().startRun({ cycleId: cycle.id });
     expect(res).toMatchObject({ ok: true, code: 'started' });
@@ -95,10 +97,7 @@ describe('startRun', () => {
     const run = await stored(cycle.id);
     expect(run.plan).toEqual(plan);
     expect(run.startedAt).toBe(clock.t);
-    expect(await getActiveRun()).toEqual({
-      cycleId: cycle.id,
-      unreadable: false,
-    });
+    expect(await getLastRan()).toEqual({ [cycle.id]: clock.t });
     expect(badges.at(-1)).toMatchObject({ text: '1', color: 'running' });
     expect(copies).toEqual([]);
   });
@@ -130,7 +129,7 @@ describe('startRun', () => {
       ok: false,
       code: 'empty_plan',
     });
-    expect((await getRun(cycle.id)).kind).toBe('none');
+    expect((await getCurrentRun()).kind).toBe('none');
     expect(await h.startRun({ cycleId: 'nope' })).toMatchObject({
       ok: false,
       code: 'cycle_not_found',
@@ -141,8 +140,8 @@ describe('startRun', () => {
     const { cycle } = await cycleWith(2, 'Fall', false);
     const res = await handlers().startRun({ cycleId: cycle.id });
     expect(res).toMatchObject({ ok: false, code: 'not_ready' });
-    expect((await getRun(cycle.id)).kind).toBe('none');
-    expect((await getActiveRun()).cycleId).toBeNull();
+    expect((await getCurrentRun()).kind).toBe('none');
+    expect(await getLastRan()).toEqual({});
   });
 
   it('refuses again when the plan changed after the dry run', async () => {
@@ -154,21 +153,40 @@ describe('startRun', () => {
     });
   });
 
-  it('lets two cycles each have their own run at once', async () => {
+  it('keeps one run: another cycle must replace it on purpose', async () => {
     const one = await cycleWith(2, 'First');
     const two = await cycleWith(2, 'Second');
     const h = handlers();
     expect((await h.startRun({ cycleId: one.cycle.id })).code).toBe('started');
     tick();
     await h.applyOutcome({ outcome: 'R' });
-    expect((await h.startRun({ cycleId: two.cycle.id })).code).toBe('started');
-    expect((await getActiveRun()).cycleId).toBe(two.cycle.id);
-    // The first run is untouched and can be resumed.
+
+    // Without restart the other cycle is refused and nothing changes.
+    const refused = await h.startRun({ cycleId: two.cycle.id });
+    expect(refused).toMatchObject({ ok: false, code: 'other_run_active' });
     expect((await stored(one.cycle.id)).events).toHaveLength(1);
-    expect((await stored(one.cycle.id)).endedAt).toBeNull();
-    const back = await h.startRun({ cycleId: one.cycle.id });
-    expect(back).toMatchObject({ ok: true, code: 'resumed' });
-    expect((await getActiveRun()).cycleId).toBe(one.cycle.id);
+    expect(await getLastRan()).toEqual({ [one.cycle.id]: 1_000_000 });
+
+    // With restart it replaces the run and is stamped too.
+    clock.t += 100_000;
+    const fresh = await h.startRun({ cycleId: two.cycle.id, restart: true });
+    expect(fresh.code).toBe('started');
+    expect((await stored(two.cycle.id)).events).toEqual([]);
+    expect(await getLastRan()).toEqual({
+      [one.cycle.id]: 1_000_000,
+      [two.cycle.id]: clock.t,
+    });
+  });
+
+  it('replaces another cycle’s finished run without asking', async () => {
+    const one = await cycleWith(1, 'First');
+    const two = await cycleWith(1, 'Second');
+    const h = handlers();
+    await h.startRun({ cycleId: one.cycle.id });
+    tick();
+    await h.applyOutcome({ outcome: 'R' });
+    clock.t += 100_000;
+    expect((await h.startRun({ cycleId: two.cycle.id })).code).toBe('started');
     expect((await stored(two.cycle.id)).events).toEqual([]);
   });
 
@@ -206,17 +224,17 @@ describe('startRun', () => {
     expect((await stored(cycle.id)).events).toHaveLength(1);
   });
 
-  it('returns an ended run unchanged unless restart is true', async () => {
-    const { cycle } = await cycleWith(2);
+  it('returns a finished run unchanged unless restart is true', async () => {
+    const { cycle } = await cycleWith(1);
     const h = handlers();
     await h.startRun({ cycleId: cycle.id });
     tick();
     await h.applyOutcome({ outcome: 'R' });
-    await h.endRun();
-    const ended = await stored(cycle.id);
+    const finished = await stored(cycle.id);
+    expect(finished.endedAt).not.toBeNull();
     const same = await h.startRun({ cycleId: cycle.id });
     expect(same).toMatchObject({ ok: true, code: 'already_ended' });
-    expect(await stored(cycle.id)).toEqual(ended);
+    expect(await stored(cycle.id)).toEqual(finished);
 
     clock.t += 100_000;
     const again = await h.startRun({ cycleId: cycle.id, restart: true });
@@ -225,6 +243,19 @@ describe('startRun', () => {
     expect(fresh.events).toEqual([]);
     expect(fresh.endedAt).toBeNull();
     expect(fresh.startedAt).toBe(clock.t);
+  });
+
+  it('stamps the cycle each time a run starts, never when resuming', async () => {
+    const { cycle } = await cycleWith(2);
+    const h = handlers();
+    await h.startRun({ cycleId: cycle.id });
+    expect(await getLastRan()).toEqual({ [cycle.id]: 1_000_000 });
+    clock.t += 50_000;
+    await h.startRun({ cycleId: cycle.id });
+    expect(await getLastRan()).toEqual({ [cycle.id]: 1_000_000 });
+    clock.t += 50_000;
+    await h.startRun({ cycleId: cycle.id, restart: true });
+    expect(await getLastRan()).toEqual({ [cycle.id]: clock.t });
   });
 });
 
@@ -333,14 +364,11 @@ describe('applyOutcome', () => {
 });
 
 describe('a corrupted run', () => {
-  it('is reported and never deleted', async () => {
+  it('is reported, never deleted, and only replaced on purpose', async () => {
     const { cycle } = await cycleWith(2);
     const h = handlers();
     const garbage = { cycleId: cycle.id, events: 'nope' };
-    await browser.storage.local.set({
-      [runKey(cycle.id)]: garbage,
-      [activeRunKey()]: { cycleId: cycle.id },
-    });
+    await browser.storage.local.set({ [currentRunKey()]: garbage });
     expect(await h.startRun({ cycleId: cycle.id })).toMatchObject({
       ok: false,
       code: 'run_unreadable',
@@ -350,13 +378,18 @@ describe('a corrupted run', () => {
       code: 'run_unreadable',
     });
     expect(await h.undo()).toMatchObject({ code: 'run_unreadable' });
-    expect(await h.discardRun({ cycleId: cycle.id })).toMatchObject({
+    expect(await h.endRun()).toMatchObject({
       ok: false,
       code: 'run_unreadable',
     });
-    const raw = await browser.storage.local.get(runKey(cycle.id));
-    expect(raw[runKey(cycle.id)]).toEqual(garbage);
+    const raw = await browser.storage.local.get(currentRunKey());
+    expect(raw[currentRunKey()]).toEqual(garbage);
     expect(badges.at(-1)).toMatchObject({ text: '', color: 'idle' });
+
+    // Starting over is the way out.
+    const fresh = await h.startRun({ cycleId: cycle.id, restart: true });
+    expect(fresh.code).toBe('started');
+    expect((await stored(cycle.id)).events).toEqual([]);
   });
 });
 
@@ -435,7 +468,7 @@ describe('undo', () => {
   });
 });
 
-describe('copyNext, endRun, discardRun and the badge', () => {
+describe('copyNext, endRun and the badge', () => {
   it('copies on request, and has nothing to copy when finished', async () => {
     const { cycle } = await cycleWith(1);
     const h = handlers();
@@ -463,33 +496,17 @@ describe('copyNext, endRun, discardRun and the badge', () => {
     expect(await h.copyNext()).toMatchObject({ ok: false, copied: false });
   });
 
-  it('endRun keeps the record and clears the badge', async () => {
+  it('endRun clears the run and the badge, but keeps when it last ran', async () => {
     const { cycle } = await cycleWith(2);
     const h = handlers();
     await h.startRun({ cycleId: cycle.id });
     const res = await h.endRun();
     expect(res).toMatchObject({ ok: true, code: 'ended' });
-    expect((await stored(cycle.id)).endedAt).toBe(clock.t);
+    expect((await getCurrentRun()).kind).toBe('none');
+    expect(await getLastRan()).toEqual({ [cycle.id]: clock.t });
     expect(badges.at(-1)).toMatchObject({ text: '', color: 'idle' });
-  });
-
-  it('discardRun deletes the record and clears the active run', async () => {
-    const { cycle } = await cycleWith(2);
-    const other = await cycleWith(2, 'Other');
-    const h = handlers();
-    await h.startRun({ cycleId: cycle.id });
-    expect((await h.discardRun({ cycleId: other.cycle.id })).code).toBe(
-      'discarded',
-    );
-    expect((await getActiveRun()).cycleId).toBe(cycle.id);
-    expect((await h.discardRun({ cycleId: cycle.id })).code).toBe('discarded');
-    expect((await getRun(cycle.id)).kind).toBe('none');
-    expect((await getActiveRun()).cycleId).toBeNull();
-    const keys = Object.keys(await browser.storage.local.get(null));
-    expect(keys.some((k) => k.startsWith('run:') || k === 'activeRun')).toBe(
-      false,
-    );
-    expect(badges.at(-1)).toMatchObject({ text: '', color: 'idle' });
+    // Nothing left to end is fine too.
+    expect(await h.endRun()).toMatchObject({ ok: true, code: 'ended' });
   });
 
   it('the badge follows rank, then a check when finished', async () => {
@@ -507,7 +524,7 @@ describe('copyNext, endRun, discardRun and the badge', () => {
 });
 
 describe('the badge agrees through the whole lifecycle', () => {
-  it('start, finish, restart, end and discard each rewrite it', async () => {
+  it('start, finish, restart and end each rewrite it', async () => {
     const { cycle } = await cycleWith(2);
     const h = handlers();
     const last = () => badges.at(-1);
@@ -533,30 +550,20 @@ describe('the badge agrees through the whole lifecycle', () => {
     );
     expect(last()).toMatchObject({ text: '1', color: 'running' });
 
-    // Ending before the finish clears the badge.
+    // Ending before the finish clears the run and the badge.
     await h.endRun();
     expect(last()).toMatchObject({ text: '', color: 'idle' });
-
-    // Resume is not possible after an end, but a restart is.
-    clock.t += 5000;
-    await h.startRun({ cycleId: cycle.id, restart: true });
-    expect(last()).toMatchObject({ text: '1', color: 'running' });
-
-    await h.discardRun({ cycleId: cycle.id });
-    expect(last()).toMatchObject({ text: '', color: 'idle' });
-    expect((await getActiveRun()).cycleId).toBeNull();
+    expect((await getCurrentRun()).kind).toBe('none');
   });
 
-  it('resuming makes the run active again and shows its rank', async () => {
+  it('resuming shows the run’s rank again', async () => {
     const { cycle } = await cycleWith(3);
     const h = handlers();
     await h.startRun({ cycleId: cycle.id });
     tick();
     await h.applyOutcome({ outcome: 'R' });
-    await browser.storage.local.remove(activeRunKey());
     badges.length = 0;
     expect((await h.startRun({ cycleId: cycle.id })).code).toBe('resumed');
-    expect((await getActiveRun()).cycleId).toBe(cycle.id);
     expect(badges.at(-1)).toMatchObject({ text: '2', color: 'running' });
   });
 });
@@ -564,7 +571,7 @@ describe('the badge agrees through the whole lifecycle', () => {
 describe('what is left in storage', () => {
   const allKeys = async () =>
     Object.keys(await browser.storage.local.get(null));
-  const allowed = /^(meta|index|cycle:.+|plan:.+|run:.+|activeRun)$/;
+  const allowed = /^(meta|index|cycle:.+|plan:.+|currentRun|lastRan)$/;
 
   it('only the known kinds of key exist through a whole run', async () => {
     const { cycle } = await cycleWith(3);
@@ -575,34 +582,37 @@ describe('what is left in storage', () => {
     tick();
     await h.applyOutcome({ outcome: 'R' });
     await h.setAutoCopy({ value: false });
-    await h.endRun();
     const keys = await allKeys();
     for (const key of keys) expect(key).toMatch(allowed);
-    expect(keys).toContain(runKey(cycle.id));
-    expect(keys).toContain(activeRunKey());
+    expect(keys).toContain(currentRunKey());
+    expect(keys).toContain(lastRanKey());
   });
 
-  it('discarding the run, then deleting the cycle, leaves no run key or activeRun', async () => {
+  it('ending the run leaves no run record, only the last-ran stamp', async () => {
     const { cycle } = await cycleWith(2);
-    const other = await cycleWith(2, 'Other');
     const h = handlers();
     await h.startRun({ cycleId: cycle.id });
-    // The same order the Cycles screen uses: remove the run, then the cycle.
-    expect((await h.discardRun({ cycleId: cycle.id })).ok).toBe(true);
-    await deleteCycle(cycle.id);
+    await h.endRun();
     const keys = await allKeys();
-    expect(keys.filter((k) => k.startsWith('run:'))).toEqual([]);
-    expect(keys).not.toContain(activeRunKey());
-    expect(keys.some((k) => k.includes(cycle.id))).toBe(false);
+    expect(keys).not.toContain(currentRunKey());
+    expect(keys).toContain(lastRanKey());
     for (const key of keys) expect(key).toMatch(allowed);
-    expect(keys.some((k) => k.includes(other.cycle.id))).toBe(true);
+  });
+
+  it('a run outlives its cycle: the frozen plan keeps working', async () => {
+    const { cycle } = await cycleWith(2);
+    const h = handlers();
+    await h.startRun({ cycleId: cycle.id });
+    await deleteCycle(cycle.id);
+    tick();
+    expect((await h.applyOutcome({ outcome: 'R' })).code).toBe('applied');
   });
 });
 
 describe('dry run', () => {
   const localRunKeys = async () =>
     Object.keys(await browser.storage.local.get(null)).filter(
-      (k) => k.startsWith('run:') || k === 'activeRun',
+      (k) => k === currentRunKey() || k === lastRanKey(),
     );
 
   it('starts without a checklist and saves nothing to disk', async () => {
@@ -611,7 +621,7 @@ describe('dry run', () => {
     expect(res).toMatchObject({ ok: true, code: 'started' });
     expect((await getDryRun())?.cycleId).toBe(cycle.id);
     expect(await localRunKeys()).toEqual([]);
-    expect((await getRun(cycle.id)).kind).toBe('none');
+    expect((await getCurrentRun()).kind).toBe('none');
   });
 
   it('refuses an empty plan and a missing cycle', async () => {
@@ -670,7 +680,6 @@ describe('dry run', () => {
     tick();
     await h.applyOutcome({ outcome: 'F' });
     expect(await stored(real.cycle.id)).toEqual(before);
-    expect((await getActiveRun()).cycleId).toBe(real.cycle.id);
     expect((await getDryRun())?.events).toHaveLength(1);
 
     await h.endDryRun();

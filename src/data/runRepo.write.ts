@@ -1,41 +1,46 @@
 import { browser } from 'wxt/browser';
-import { ActiveRun, Run } from '../core/runSchema';
-import { activeRunKey, dryRunKey, runKey } from './keys';
+import { LastRan, Run } from '../core/runSchema';
+import { currentRunKey, dryRunKey, lastRanKey } from './keys';
 import { ensureSchema } from './migrations';
+import { getLastRan } from './runRepo.read';
 
 // Writes only, and only the service worker (src/background/**) may import
-// this file. A test enforces that. Each function is one storage call.
+// this file. A test enforces that. Each function is one storage call, except
+// `startRun`, which reads the last-ran record first.
 
 const area = () => browser.storage.local;
 
-/**
- * Stores the run. Pass `active` to change the active run in the same call:
- * a cycle id to make it active, or null to clear it.
- */
-export async function saveRun(
-  run: Run,
-  options: { active?: string | null } = {},
-): Promise<void> {
+/** Stores the run's progress. */
+export async function saveRun(run: Run): Promise<void> {
   await ensureSchema(area());
-  const items: Record<string, unknown> = {
-    [runKey(run.cycleId)]: Run.parse(run),
-  };
-  if (options.active !== undefined) {
-    items[activeRunKey()] = ActiveRun.parse({ cycleId: options.active });
-  }
-  await area().set(items);
+  await area().set({ [currentRunKey()]: Run.parse(run) });
 }
 
-export async function setActiveRun(cycleId: string | null): Promise<void> {
+/**
+ * Makes `run` the one run (replacing any other) and stamps its cycle as last
+ * run at `run.startedAt`, in the same call.
+ */
+export async function startRun(run: Run): Promise<void> {
   await ensureSchema(area());
+  const lastRan = await getLastRan();
   await area().set({
-    [activeRunKey()]: ActiveRun.parse({ cycleId }),
+    [currentRunKey()]: Run.parse(run),
+    [lastRanKey()]: LastRan.parse({
+      ...lastRan,
+      [run.cycleId]: run.startedAt,
+    }),
   });
+}
+
+/** Clears the one run. The last-ran stamps stay. */
+export async function deleteRun(): Promise<void> {
+  await ensureSchema(area());
+  await area().remove(currentRunKey());
 }
 
 /**
  * Stores the dry run in session storage: memory only, never written to disk,
- * and never touching a real run or the active-run record.
+ * and never touching the real run or the last-ran stamps.
  */
 export async function saveDryRun(run: Run): Promise<void> {
   await browser.storage.session.set({ [dryRunKey()]: Run.parse(run) });
@@ -43,18 +48,4 @@ export async function saveDryRun(run: Run): Promise<void> {
 
 export async function deleteDryRun(): Promise<void> {
   await browser.storage.session.remove(dryRunKey());
-}
-
-/**
- * Deletes the run record. With `clearActive`, the active-run record goes in
- * the same call (no active record means no active run).
- */
-export async function deleteRun(
-  cycleId: string,
-  options: { clearActive?: boolean } = {},
-): Promise<void> {
-  await ensureSchema(area());
-  await area().remove(
-    options.clearActive ? [runKey(cycleId), activeRunKey()] : [runKey(cycleId)],
-  );
 }

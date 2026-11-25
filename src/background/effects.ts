@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser';
 import { type BadgeInfo, badgeFor } from '../core/badge';
 import { DRY_RUN_TTL_MS } from '../core/run';
 import type { Run } from '../core/runSchema';
-import { getActiveRun, getDryRun, getRun } from '../data/runRepo.read';
+import { getCurrentRun, getDryRun } from '../data/runRepo.read';
 import { copyText } from './clipboard';
 import type { Effects } from './handlers';
 
@@ -94,9 +94,7 @@ async function loadActiveRun(): Promise<{ run: Run | null; dry: boolean }> {
   if (dry && Date.now() - dry.startedAt <= DRY_RUN_TTL_MS) {
     return { run: dry, dry: true };
   }
-  const active = await getActiveRun();
-  if (active.cycleId === null) return { run: null, dry: false };
-  const read = await getRun(active.cycleId);
+  const read = await getCurrentRun();
   return { run: read.kind === 'ok' ? read.run : null, dry: false };
 }
 

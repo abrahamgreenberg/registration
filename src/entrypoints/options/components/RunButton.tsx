@@ -1,10 +1,6 @@
 import { Play } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
-import {
-  type OtherRun,
-  type RunInfo,
-  runButtonFor,
-} from '../../../core/runView';
+import { type RunStatus, runButtonFor } from '../../../core/runView';
 import { sendMessage } from '../../../messaging/protocol';
 import { friendlyMessage } from '../../../ui/runView';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -14,17 +10,6 @@ import { BTN, BTN_PRIMARY } from './styles';
 const UNREACHABLE =
   "Can't reach the extension. Reload it from chrome://extensions.";
 const PANEL_FAILED = "Couldn't open the panel. Try clicking again.";
-
-/** Removes a cycle's run through the service worker; throws if it cannot. */
-export async function discardRunFor(cycleId: string): Promise<void> {
-  let result: Awaited<ReturnType<typeof sendMessage<'discardRun'>>>;
-  try {
-    result = await sendMessage('discardRun', { cycleId });
-  } catch {
-    throw new Error(UNREACHABLE);
-  }
-  if (!result.ok) throw new Error(friendlyMessage(result));
-}
 
 /**
  * Starts (or resumes, or replaces) a cycle's run and opens the panel. `start`
@@ -64,9 +49,8 @@ export function useRunStarter(cycleId: string) {
 type Props = {
   cycleId: string;
   planSize: number;
-  info: RunInfo | undefined;
-  activeCycleId: string | null;
-  other?: OtherRun;
+  status: RunStatus;
+  names: Record<string, string>;
   /** Why a new run cannot start yet (checklist unfinished); omit when ready. */
   notReadyReason?: string;
 };
@@ -75,24 +59,22 @@ type Props = {
 export function RunButton({
   cycleId,
   planSize,
-  info,
-  activeCycleId,
-  other,
+  status,
+  names,
   notReadyReason,
 }: Props) {
-  const spec = runButtonFor(
-    info,
-    planSize,
-    activeCycleId,
-    cycleId,
-    other,
-    notReadyReason,
-  );
+  const spec = runButtonFor(status, planSize, cycleId, names, notReadyReason);
   const start = useRunStarter(cycleId);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const reasonId = useId();
 
   const onClick = () => {
+    // Starting would throw a run away: ask first (the dialog's button starts).
+    if (spec.replaces !== null) {
+      setConfirming(true);
+      return;
+    }
     // First statement: no await may come before the panel opens.
     const done = start(false);
     setError(null);
@@ -130,22 +112,34 @@ export function RunButton({
           {error}
         </p>
       )}
+      {confirming && spec.replaces !== null && (
+        <ReplaceRunConfirm
+          cycleId={cycleId}
+          title="Replace the run?"
+          confirmLabel="Start run"
+          body={spec.replaces}
+          onDone={() => setConfirming(false)}
+        />
+      )}
     </div>
   );
 }
 
 /**
- * The popup shown after Start over is chosen from a menu. Confirming starts a
- * fresh run and opens the panel.
+ * A popup asking before a run is replaced (Start over, or Start run while
+ * another run is going). Confirming starts a fresh run and opens the panel.
  */
-export function StartOverConfirm({
+export function ReplaceRunConfirm({
   cycleId,
-  running,
+  title,
+  confirmLabel,
+  body,
   onDone,
 }: {
   cycleId: string;
-  /** True when the run being replaced is still in progress. */
-  running: boolean;
+  title: string;
+  confirmLabel: string;
+  body: string;
   /** Called when it worked, or when the person cancels. */
   onDone: () => void;
 }) {
@@ -167,16 +161,14 @@ export function StartOverConfirm({
 
   return (
     <ConfirmDialog
-      title={running ? 'Replace the run in progress?' : 'Replace the last run?'}
-      confirmLabel="Start over"
+      title={title}
+      confirmLabel={confirmLabel}
       busy={busy}
       error={error}
       onConfirm={confirm}
       onCancel={onDone}
     >
-      {running
-        ? 'Everything recorded in this run is lost and a fresh run begins at the first course.'
-        : 'The last run is replaced by a fresh one that begins at the first course.'}
+      {body}
     </ConfirmDialog>
   );
 }

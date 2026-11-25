@@ -63,32 +63,35 @@ describe('phase 2 and storage', () => {
 });
 
 describe('runs and copies', () => {
-  it('duplicateCycle and createCycle with copyFromId never copy a run', async () => {
+  it('duplicateCycle and createCycle with copyFromId never copy when it last ran', async () => {
     const { createRun } = await import('../../core/run');
-    const { saveRun } = await import('../runRepo.write');
-    const { runKey, activeRunKey } = await import('../keys');
+    const { startRun } = await import('../runRepo.write');
+    const { getLastRan } = await import('../runRepo.read');
     const source = await createCycle(input);
     const plan = { ...samplePlan(source.id) };
     await savePlan(plan);
-    await saveRun(createRun(plan, source.id, 1000), { active: source.id });
+    await startRun(createRun(plan, source.id, 1000));
 
-    const dup = await duplicateCycle(source.id);
-    const viaForm = await createCycle({
-      ...input,
-      name: 'From form',
-      copyFromId: source.id,
-    });
+    await duplicateCycle(source.id);
+    await createCycle({ ...input, name: 'From form', copyFromId: source.id });
 
-    const keys = Object.keys(await browser.storage.local.get(null));
-    expect(keys.filter((k) => k.startsWith('run:'))).toEqual([
-      runKey(source.id),
-    ]);
-    expect(keys).not.toContain(runKey(dup.id));
-    expect(keys).not.toContain(runKey(viaForm.id));
-    expect(keys.filter((k) => k === activeRunKey())).toHaveLength(1);
-    const active = (await browser.storage.local.get(activeRunKey()))[
-      activeRunKey()
-    ];
-    expect(active).toEqual({ cycleId: source.id });
+    expect(await getLastRan()).toEqual({ [source.id]: 1000 });
+  });
+
+  it('keeps when a cycle last ran out of a backup', async () => {
+    const { createRun } = await import('../../core/run');
+    const { startRun } = await import('../runRepo.write');
+    const { buildBackup, serializeBackup } = await import('../../core/backup');
+    const { readAllForBackup } = await import('../repo');
+    const cycle = await createCycle(input);
+    const plan = { ...samplePlan(cycle.id) };
+    await savePlan(plan);
+    await startRun(createRun(plan, cycle.id, 1234567));
+
+    const { entries } = await readAllForBackup();
+    expect(entries).toHaveLength(1);
+    const text = serializeBackup(buildBackup(entries, new Date(0)));
+    expect(text).not.toContain('lastRan');
+    expect(text).not.toContain('1234567');
   });
 });

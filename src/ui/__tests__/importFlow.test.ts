@@ -5,9 +5,8 @@ import {
   buildBackup,
   type ImportPlan,
 } from '../../core/backup';
-import type { RunInfo } from '../../core/runView';
+import type { RunStatus } from '../../core/runView';
 import type { Cycle } from '../../core/schema';
-import type { RunsSnapshot } from '../hooks/useRuns';
 import {
   type ImportDeps,
   RUN_IN_PROGRESS_TEXT,
@@ -35,15 +34,14 @@ const entry = (id: string, name: string): BackupEntry => ({
 const file = () =>
   buildBackup([entry('f1', 'Fall'), entry('f2', 'Spring')], new Date(0));
 
-const run = (status: RunInfo['status'], unreadable = false): RunInfo => ({
-  status,
-  startedAt: 1,
-  endedAt: status === 'running' ? null : 2,
-  unreadable,
+const status = (run: 'running' | 'finished' | null): RunStatus => ({
+  run: run && { cycleId: 'old1', status: run, startedAt: 1 },
+  unreadable: false,
+  lastRan: {},
 });
 
 function setup(
-  runs: Record<string, RunInfo> = {},
+  run: 'running' | 'finished' | null = null,
   existing: Cycle[] = [],
   over: Partial<ImportDeps> = {},
 ) {
@@ -52,13 +50,7 @@ function setup(
   let n = 0;
   const deps: ImportDeps = {
     listCycles: async () => existing,
-    loadRuns: async (): Promise<RunsSnapshot> => ({
-      runs,
-      activeCycleId: null,
-    }),
-    discardRun: async (id) => {
-      log.push(`discard ${id}`);
-    },
+    loadRunStatus: async () => status(run),
     writeImport: async (plan) => {
       log.push('write');
       written = plan;
@@ -71,8 +63,8 @@ function setup(
 }
 
 describe('runImport: copies', () => {
-  it('adds the cycles without touching runs', async () => {
-    const s = setup({ a: run('running'), b: run('finished') });
+  it('adds the cycles even while a run is in progress', async () => {
+    const s = setup('running');
     const out = await runImport(file(), 'copies', s.deps);
     expect(out).toEqual({ ok: true, message: 'Added 2 cycles.' });
     expect(s.log).toEqual(['write']);
@@ -81,7 +73,7 @@ describe('runImport: copies', () => {
   });
 
   it('says how many were renamed', async () => {
-    const s = setup({}, [cycle('x', 'Fall')]);
+    const s = setup(null, [cycle('x', 'Fall')]);
     const out = await runImport(file(), 'copies', s.deps);
     expect(out).toEqual({ ok: true, message: 'Added 2 cycles (1 renamed).' });
     expect(s.written()?.writes.map((w) => w.cycle.name)).toEqual([
@@ -102,56 +94,29 @@ describe('runImport: replace', () => {
   const existing = [cycle('old1', 'One'), cycle('old2', 'Two')];
 
   it('is refused while a run is in progress, changing nothing', async () => {
-    const s = setup({ old1: run('running'), old2: run('finished') }, existing);
+    const s = setup('running', existing);
     const out = await runImport(file(), 'replace', s.deps);
     expect(out).toEqual({ ok: false, message: RUN_IN_PROGRESS_TEXT });
     expect(RUN_IN_PROGRESS_TEXT).toBe(
-      'A run is in progress. End or remove it first.',
+      'A run is in progress. Finish or end it first.',
     );
     expect(s.log).toEqual([]);
   });
 
-  it('removes every ended run first, then writes', async () => {
-    const s = setup(
-      { old1: run('finished'), old2: run('ended'), gone: run('ended', true) },
-      existing,
-    );
+  it('goes ahead when the run is over', async () => {
+    const s = setup('finished', existing);
     const out = await runImport(file(), 'replace', s.deps);
     expect(out).toEqual({
       ok: true,
       message: 'Replaced your plans with 2 cycles.',
     });
-    expect(s.log).toEqual([
-      'discard old1',
-      'discard old2',
-      'discard gone',
-      'write',
-    ]);
+    expect(s.log).toEqual(['write']);
     expect(s.written()?.removeCycleIds).toEqual(['old1', 'old2']);
     expect(s.written()?.writes.map((w) => w.cycle.id)).toEqual(['f1', 'f2']);
   });
 
-  it('stops without writing if a run cannot be removed', async () => {
-    const s = setup({ old1: run('finished'), old2: run('ended') }, existing, {
-      discardRun: async (id) => {
-        s.log.push(`discard ${id}`);
-        if (id === 'old2')
-          throw new Error(
-            'This run could not be read. Your plan is untouched.',
-          );
-      },
-    });
-    const out = await runImport(file(), 'replace', s.deps);
-    expect(out).toEqual({
-      ok: false,
-      message: 'This run could not be read. Your plan is untouched.',
-    });
-    expect(s.log).toEqual(['discard old1', 'discard old2']);
-    expect(s.written()).toBeNull();
-  });
-
-  it('works with no runs at all', async () => {
-    const s = setup({}, existing);
+  it('works with no run at all', async () => {
+    const s = setup(null, existing);
     expect((await runImport(file(), 'replace', s.deps)).ok).toBe(true);
     expect(s.log).toEqual(['write']);
   });
@@ -159,7 +124,7 @@ describe('runImport: replace', () => {
 
 describe('runImport: failures', () => {
   it('reports a failed write in the error text', async () => {
-    const s = setup({}, [], {
+    const s = setup(null, [], {
       writeImport: async () => {
         throw new Error('The storage is full.');
       },

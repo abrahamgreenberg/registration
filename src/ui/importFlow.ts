@@ -6,28 +6,26 @@ import {
   summarizeBackup,
 } from '../core/backup';
 import { plural } from '../core/format';
+import type { RunStatus } from '../core/runView';
 import type { Cycle } from '../core/schema';
-import type { RunsSnapshot } from './hooks/useRuns';
 
 export type ImportDeps = {
   listCycles(): Promise<Cycle[]>;
-  loadRuns(): Promise<RunsSnapshot>;
-  /** Removes one cycle's run through the service worker; rejects with a message. */
-  discardRun(cycleId: string): Promise<void>;
+  loadRunStatus(): Promise<RunStatus>;
   writeImport(plan: ImportPlan): Promise<void>;
   now(): number;
   newId(): string;
 };
 
 export const RUN_IN_PROGRESS_TEXT =
-  'A run is in progress. End or remove it first.';
+  'A run is in progress. Finish or end it first.';
 
 export type ImportOutcome = { ok: boolean; message: string };
 
 /**
- * Runs an import in a safe order. Replace first removes every ended run, then
- * works out the import, then writes it. If anything fails before the write,
- * no cycle or plan has been touched.
+ * Runs an import in a safe order: works out the import, then writes it. A
+ * replace is refused while a run is in progress. If anything fails before the
+ * write, no cycle or plan has been touched.
  */
 export async function runImport(
   file: BackupFile,
@@ -36,13 +34,11 @@ export async function runImport(
 ): Promise<ImportOutcome> {
   try {
     const cycles = await deps.listCycles();
-    const runs = await deps.loadRuns();
-    const entries = Object.entries(runs.runs);
-    const running = entries.some(([, info]) => info.status === 'running');
+    const status = await deps.loadRunStatus();
+    const running = status.run?.status === 'running';
 
-    if (mode === 'replace') {
-      if (running) return { ok: false, message: RUN_IN_PROGRESS_TEXT };
-      for (const [cycleId] of entries) await deps.discardRun(cycleId);
+    if (mode === 'replace' && running) {
+      return { ok: false, message: RUN_IN_PROGRESS_TEXT };
     }
 
     const plan = planImport(
