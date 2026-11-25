@@ -1,0 +1,75 @@
+:root {
+  --color-paper: #f4f3ef;
+  --color-ink: #16171a;
+  --color-accent: #2456d1;
+
+  --color-card: #ffffff;
+  --color-hairline: rgb(22 23 26 / 15%);
+  --color-hairline-faint: rgb(22 23 26 / 12%);
+  --color-line: #9a9ca5;
+  --color-line-strong: #6b6e78;
+
+  --chip-ready-fg: #0b6b5d;
+  --chip-ready-bg: #dcf1ec;
+  --chip-draft-fg: #9a4400;
+  --chip-draft-bg: #ffe8d0;
+  --chip-empty-fg: #454852;
+  --chip-empty-bg: #e7e7ea;
+  --chip-past-fg: #454852;
+  --chip-past-bg: #e7e7ea;
+
+  /* Six calm group colors. Always shown beside the group name. */
+  --group-0: #b5533c;
+  --group-1: #2e7d8a;
+  --group-2: #7a5ba6;
+  --group-3: #8a7a1f;
+  --group-4: #c0587e;
+  --group-5: #4f7a3a;
+
+  --font-heading:
+    "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-mono:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* The run panel is dark. These are scoped to it so the rest of the app is
+   untouched. Every text pair is at least 4.5:1 on its background. */
+.run-panel {
+  --run-bg: #101115;
+  --run-card: #1b1d24;
+  --run-card-2: #23262f;
+  --run-text: #f2f1ed;
+  --run-muted: #a9abb5;
+  --run-line: #353843;
+  --run-accent: #7aa2ff;
+  --run-ok: #4fd1b5;
+  --run-ok-bg: #12332e;
+  --run-wait: #f2a65a;
+  --run-wait-bg: #3a2713;
+  --run-grey: #b4b6c0;
+  --run-grey-bg: #262831;
+  --run-alert: #ff8a80;
+}
+
+/* The main view is the same design as the run panel, in light colors. These
+   use the panel's variable names so both share one set of components. Every
+   text pair is at least 4.5:1 on its background. */
+.app-light {
+  --run-bg: #f4f3ef;
+  --run-card: #ffffff;
+  --run-card-2: #f4f3ef;
+  --run-text: #16171a;
+  --run-muted: #5a5d68;
+  --run-line: #d4d2ca;
+  --run-line-strong: #9a9ca5;
+  --run-accent: #2456d1;
+  --run-accent-bg: #e6edfb;
+  --run-ok: #0b6b5d;
+  --run-ok-bg: #dcf1ec;
+  --run-wait: #9a4400;
+  --run-wait-bg: #ffe8d0;
+  --run-grey: #454852;
+  --run-grey-bg: #e7e7ea;
+  --run-alert: #b3261e;
+}
