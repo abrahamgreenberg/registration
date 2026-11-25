@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
 import type { Cycle } from '../../core/schema';
 import { listCycles, onCyclesChanged } from '../../data/repo';
+import { useLiveQuery } from './useLiveQuery';
 
 export type UseCycles = {
   loading: boolean;
@@ -11,42 +11,11 @@ export type UseCycles = {
 };
 
 export function useCycles(): UseCycles {
-  const [state, setState] = useState<UseCycles>({
-    loading: true,
-    data: [],
-    unreadable: [],
-    error: null,
-  });
-
-  useEffect(() => {
-    let active = true;
-    let latest = 0;
-    const load = () => {
-      const request = ++latest;
-      listCycles().then(
-        ({ cycles, unreadable }) => {
-          if (active && request === latest) {
-            setState({ loading: false, data: cycles, unreadable, error: null });
-          }
-        },
-        (error: unknown) => {
-          if (active && request === latest) {
-            setState((s) => ({
-              ...s,
-              loading: false,
-              error: error instanceof Error ? error : new Error(String(error)),
-            }));
-          }
-        },
-      );
-    };
-    load();
-    const unsubscribe = onCyclesChanged(load);
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, []);
-
-  return state;
+  const { loading, data, error } = useLiveQuery(listCycles, onCyclesChanged);
+  return {
+    loading,
+    data: data?.cycles ?? [],
+    unreadable: data?.unreadable ?? [],
+    error,
+  };
 }

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { attemptLabel } from '../../core/describe';
 import { groupColorIndexes } from '../../core/plan';
 import { useCycles } from '../../ui/hooks/useCycles';
@@ -60,25 +60,25 @@ export default function App() {
 
   // R, W, F, X, U and C, only with no modifier held, so they never clash with
   // browser shortcuts. Each does exactly what its button does.
+  const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return;
+    if (e.defaultPrevented || isTyping(e.target)) return;
+    const key = e.key.toLowerCase();
+    if (key === 'r' || key === 'w' || key === 'f' || key === 'x') {
+      e.preventDefault();
+      actions.apply(key.toUpperCase() as 'R' | 'W' | 'F' | 'X');
+    } else if (key === 'u') {
+      e.preventDefault();
+      actions.undo();
+    } else if (key === 'c') {
+      e.preventDefault();
+      actions.copy();
+    }
+  });
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return;
-      if (e.defaultPrevented || isTyping(e.target)) return;
-      const key = e.key.toLowerCase();
-      if (key === 'r' || key === 'w' || key === 'f' || key === 'x') {
-        e.preventDefault();
-        actions.apply(key.toUpperCase() as 'R' | 'W' | 'F' | 'X');
-      } else if (key === 'u') {
-        e.preventDefault();
-        actions.undo();
-      } else if (key === 'c') {
-        e.preventDefault();
-        actions.copy();
-      }
-    };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  });
+  }, []);
 
   const live = (
     <p role="status" aria-live="polite" className="sr-only">

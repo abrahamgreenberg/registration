@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
-import { browser } from 'wxt/browser';
 import { replay } from '../../core/engine';
 import type { Run } from '../../core/runSchema';
 import type { RunInfo } from '../../core/runView';
 import { getActiveRun, listRuns } from '../../data/runRepo.read';
+import { onStorageChange, useLiveQuery } from './useLiveQuery';
 import { touchesRun } from './useRun';
 
 export type RunsSnapshot = {
@@ -44,51 +43,18 @@ export async function loadRuns(): Promise<RunsSnapshot> {
 
 const EMPTY: RunsSnapshot = { runs: {}, activeCycleId: null };
 
+const subscribe = onStorageChange(
+  (changes, area) => area === 'local' && touchesRun(changes),
+);
+
 /** Which cycles have runs, kept current as storage changes. */
 export function useRuns() {
-  const [state, setState] = useState<{
-    loading: boolean;
-    snapshot: RunsSnapshot;
-    error: Error | null;
-  }>({ loading: true, snapshot: EMPTY, error: null });
-
-  useEffect(() => {
-    let alive = true;
-    let latest = 0;
-    const load = () => {
-      const mine = ++latest;
-      loadRuns().then(
-        (snapshot) => {
-          if (alive && mine === latest) {
-            setState({ loading: false, snapshot, error: null });
-          }
-        },
-        (e) => {
-          if (alive && mine === latest) {
-            setState((s) => ({
-              ...s,
-              loading: false,
-              error: e instanceof Error ? e : new Error(String(e)),
-            }));
-          }
-        },
-      );
-    };
-    load();
-    const onChanged = (changes: Record<string, unknown>, area: string) => {
-      if (area === 'local' && touchesRun(changes)) load();
-    };
-    browser.storage.onChanged.addListener(onChanged);
-    return () => {
-      alive = false;
-      browser.storage.onChanged.removeListener(onChanged);
-    };
-  }, []);
-
+  const { loading, data, error } = useLiveQuery(loadRuns, subscribe);
+  const snapshot = data ?? EMPTY;
   return {
-    loading: state.loading,
-    runs: state.snapshot.runs,
-    activeCycleId: state.snapshot.activeCycleId,
-    error: state.error,
+    loading,
+    runs: snapshot.runs,
+    activeCycleId: snapshot.activeCycleId,
+    error,
   };
 }

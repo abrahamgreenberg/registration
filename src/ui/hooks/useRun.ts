@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
-import { browser } from 'wxt/browser';
+import { useMemo } from 'react';
 import { type RunState, replay } from '../../core/engine';
 import { DRY_RUN_TTL_MS, nextUpAttempt, summarizeRun } from '../../core/run';
 import type { Run } from '../../core/runSchema';
 import { activeRunKey, dryRunKey, isRunKey } from '../../data/keys';
 import { getActiveRun, getDryRun, getRun } from '../../data/runRepo.read';
+import { onStorageChange, useLiveQuery } from './useLiveQuery';
 
 export type RunSnapshot =
   | { kind: 'none' }
@@ -45,40 +45,17 @@ export function touchesRun(changes: Record<string, unknown>): boolean {
  * The active run, replayed from its frozen plan. It follows storage, so a
  * change made by a global shortcut shows up here too.
  */
-export function useRun() {
-  const [snapshot, setSnapshot] = useState<RunSnapshot | null>(null);
-  const [failed, setFailed] = useState<Error | null>(null);
+const subscribe = onStorageChange(
+  (changes, area) =>
+    (area === 'local' && touchesRun(changes)) ||
+    (area === 'session' && dryRunKey() in changes),
+);
 
-  useEffect(() => {
-    let latest = 0;
-    let alive = true;
-    const load = () => {
-      const mine = ++latest;
-      loadRunSnapshot().then(
-        (next) => {
-          if (alive && mine === latest) {
-            setSnapshot(next);
-            setFailed(null);
-          }
-        },
-        (e) => {
-          if (alive && mine === latest) {
-            setFailed(e instanceof Error ? e : new Error(String(e)));
-          }
-        },
-      );
-    };
-    load();
-    const onChanged = (changes: Record<string, unknown>, area: string) => {
-      if (area === 'local' && touchesRun(changes)) load();
-      if (area === 'session' && dryRunKey() in changes) load();
-    };
-    browser.storage.onChanged.addListener(onChanged);
-    return () => {
-      alive = false;
-      browser.storage.onChanged.removeListener(onChanged);
-    };
-  }, []);
+export function useRun() {
+  const { data: snapshot, error: failed } = useLiveQuery(
+    loadRunSnapshot,
+    subscribe,
+  );
 
   const run = snapshot?.kind === 'ok' ? snapshot.run : null;
   const derived = useMemo(() => {
@@ -92,7 +69,7 @@ export function useRun() {
   }, [run]);
 
   return {
-    loading: snapshot === null && failed === null,
+    loading: snapshot === undefined && failed === null,
     run,
     /** True when the run shown is a dry run (practice, kept in memory). */
     dry: snapshot?.kind === 'ok' && snapshot.dry,
