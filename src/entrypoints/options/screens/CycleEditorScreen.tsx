@@ -1,5 +1,6 @@
 import { ArrowLeft, FlaskConical, RotateCcw } from 'lucide-react';
-import { type KeyboardEvent, useCallback, useRef, useState } from 'react';
+import { type KeyboardEvent, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { type CycleStatus, cycleStatus } from '../../../core/cycleStatus';
 import { MAX_CYCLE_NAME } from '../../../core/limits';
 import {
@@ -340,8 +341,7 @@ export function CycleEditorScreen({ id }: { id: string }) {
   const names = Object.fromEntries(cycles.map((c) => [c.id, c.name]));
   const [actionError, setActionError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [focusRetireFor, setFocusRetireFor] = useState<string | null>(null);
-  const clearFocusRetire = useCallback(() => setFocusRetireFor(null), []);
+  const searchRef = useRef<HTMLInputElement>(null);
   // A row that was deleted (here or in another tab) is simply not selected.
   const selected = plan?.attempts.find((a) => a.id === selectedId) ?? null;
 
@@ -509,8 +509,10 @@ export function CycleEditorScreen({ id }: { id: string }) {
                   selectedId={selected?.id ?? null}
                   onSelect={setSelectedId}
                   onRetireClick={(rowId) => {
-                    setSelectedId(rowId);
-                    setFocusRetireFor(rowId);
+                    // Render the inspector for this row first, then focus
+                    // its retire search.
+                    flushSync(() => setSelectedId(rowId));
+                    searchRef.current?.focus();
                   }}
                 />
               </section>
@@ -526,8 +528,7 @@ export function CycleEditorScreen({ id }: { id: string }) {
                 onAlsoRetire={(ids) => onAlsoRetire(selected.id, ids)}
                 onGroup={(groupName) => onUpdate(selected.id, { groupName })}
                 onNeed={onSetNeed}
-                focusRetire={focusRetireFor === selected.id}
-                onFocusRetireDone={clearFocusRetire}
+                searchRef={searchRef}
               />
             </div>
           )}

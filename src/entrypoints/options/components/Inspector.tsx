@@ -1,5 +1,11 @@
 import { X } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type RefObject,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { attemptLabel, describeAttempt } from '../../../core/describe';
 import { groupKey, groupNeed } from '../../../core/engine';
 import type { GroupChoice } from '../../../core/groupPicker';
@@ -203,9 +209,8 @@ type Props = {
   /** Moves the course into the named group ('' for none). Rejects on failure. */
   onGroup: (name: string) => Promise<void>;
   onNeed: (groupId: string, need: number) => void;
-  /** True when the R chip asked for the retire list to take focus. */
-  focusRetire: boolean;
-  onFocusRetireDone: () => void;
+  /** The retire list's search box, so the editor can focus it. */
+  searchRef: RefObject<HTMLInputElement | null>;
 };
 
 export function Inspector({
@@ -216,8 +221,7 @@ export function Inspector({
   onAlsoRetire,
   onGroup,
   onNeed,
-  focusRetire,
-  onFocusRetireDone,
+  searchRef,
 }: Props) {
   const description = useMemo(
     () => describeAttempt(plan, attempt.id),
@@ -225,13 +229,6 @@ export function Inspector({
   );
   const group = groupSummary(plan).find((g) => g.id === attempt.groupId);
   const [query, setQuery] = useState('');
-  const searchRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!focusRetire) return;
-    searchRef.current?.focus();
-    onFocusRetireDone();
-  }, [focusRetire, onFocusRetireDone]);
 
   // Mates the group rule already drops (need 1); shown ticked and locked.
   const key = groupKey(attempt);
