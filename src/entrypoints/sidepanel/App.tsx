@@ -5,6 +5,7 @@ import { useCycles } from '../../ui/hooks/useCycles';
 import { useRun } from '../../ui/hooks/useRun';
 import { useRunActions } from '../../ui/hooks/useRunActions';
 import { useRuns } from '../../ui/hooks/useRuns';
+import { isTypingTarget } from '../../ui/isTypingTarget';
 import {
   frozenText,
   outcomeLines,
@@ -18,16 +19,6 @@ import { OutcomeButtons } from './components/OutcomeButtons';
 import { PanelHeader } from './components/PanelHeader';
 import { Queue } from './components/Queue';
 import { SummaryCard } from './components/SummaryCard';
-
-function isTyping(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable ||
-      target.tagName === 'TEXTAREA' ||
-      target.tagName === 'SELECT' ||
-      (target instanceof HTMLInputElement && target.type !== 'checkbox'))
-  );
-}
 
 function Message({ children }: { children: string }) {
   return (
@@ -62,7 +53,11 @@ export default function App() {
   // browser shortcuts. Each does exactly what its button does.
   const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return;
-    if (e.defaultPrevented || isTyping(e.target)) return;
+    if (
+      e.defaultPrevented ||
+      isTypingTarget(e.target, { ignoreCheckbox: true })
+    )
+      return;
     const key = e.key.toLowerCase();
     if (key === 'r' || key === 'w' || key === 'f' || key === 'x') {
       e.preventDefault();

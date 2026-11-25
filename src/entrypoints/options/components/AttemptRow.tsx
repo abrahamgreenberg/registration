@@ -19,6 +19,7 @@ import {
   validateCrn,
 } from '../../../core/plan';
 import type { Attempt } from '../../../core/schema';
+import { isTypingTarget } from '../../../ui/isTypingTarget';
 import { GroupInput } from './GroupInput';
 import { groupColorVar } from './GroupsPanel';
 import { RuleChips } from './RuleChips';
@@ -205,14 +206,6 @@ type Props = {
   drops: number;
 };
 
-function isTextField(target: EventTarget): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable ||
-      ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-  );
-}
-
 export function AttemptRow({
   attempt,
   rank,
@@ -298,7 +291,7 @@ export function AttemptRow({
         // Space (or Enter) on the selected row itself picks it up; dnd-kit
         // ignores keys that come from the inputs and buttons inside it.
         listeners?.onKeyDown?.(e);
-        if (e.defaultPrevented || isTextField(e.target)) return;
+        if (e.defaultPrevented || isTypingTarget(e.target)) return;
         if (e.ctrlKey || e.metaKey) return;
 
         if (e.altKey) {

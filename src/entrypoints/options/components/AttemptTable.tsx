@@ -29,9 +29,9 @@ import {
   type RulePatch,
 } from '../../../core/plan';
 import type { Plan } from '../../../core/schema';
+import { Kbd } from '../../../ui/components/Kbd';
 import { AttemptRow, ROW_GRID } from './AttemptRow';
 import { InfoTip } from './InfoTip';
-import { Kbd } from './Kbd';
 
 const restrictToVerticalAxis: Modifier = ({ transform }) => ({
   ...transform,

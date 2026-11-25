@@ -1,9 +1,9 @@
 import { Check, Clock, SkipForward, X } from 'lucide-react';
 import type { Outcome } from '../../../core/engine';
+import { Kbd } from '../../../ui/components/Kbd';
 import { ChangeShortcutsButton } from '../../../ui/components/ShortcutsList';
 import { useShortcuts } from '../../../ui/hooks/useShortcuts';
 import { OUTCOME_NAMES } from '../../../ui/runView';
-import { PanelKbd } from './PanelKbd';
 
 const RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--run-accent)]';
@@ -90,7 +90,7 @@ export function OutcomeButtons({
                       {chrome ?? 'No shortcut'}
                     </span>
                   )}
-                  <PanelKbd>{o}</PanelKbd>
+                  <Kbd tone="panel">{o}</Kbd>
                 </span>
               </span>
               {what && (
@@ -109,7 +109,7 @@ export function OutcomeButtons({
           disabled={steps === 0}
           className={`flex min-h-9 flex-1 items-center justify-center gap-2 rounded-lg border border-[var(--run-line)] bg-[var(--run-card)] px-3 text-sm font-medium text-[var(--run-muted)] disabled:opacity-40 ${RING}`}
         >
-          Undo <PanelKbd>U</PanelKbd>
+          Undo <Kbd tone="panel">U</Kbd>
           <span aria-hidden="true">·</span>
           {steps === 1 ? '1 step' : `${steps} steps`}
         </button>

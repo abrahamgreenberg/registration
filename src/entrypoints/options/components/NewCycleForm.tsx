@@ -11,8 +11,8 @@ import { MAX_CYCLE_NAME } from '../../../core/limits';
 import type { Cycle } from '../../../core/schema';
 import { localInputToUtc } from '../../../core/time';
 import { createCycle } from '../../../data/repo';
+import { Kbd } from '../../../ui/components/Kbd';
 import { InfoTip } from './InfoTip';
-import { Kbd } from './Kbd';
 import { FIELD as BASE_FIELD, BTN, BTN_PRIMARY } from './styles';
 
 const pad = (n: number) => String(n).padStart(2, '0');

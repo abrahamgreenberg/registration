@@ -2,21 +2,14 @@ import { Plus } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { MAX_CODE, MAX_TITLE } from '../../../core/limits';
 import { type AddAttemptInput, validateCrn } from '../../../core/plan';
+import { Kbd } from '../../../ui/components/Kbd';
+import { isTypingTarget } from '../../../ui/isTypingTarget';
 import { InfoTip } from './InfoTip';
-import { Kbd } from './Kbd';
 import { FIELD as BASE_FIELD, BTN_PRIMARY } from './styles';
 
 const FIELD = `w-full ${BASE_FIELD}`;
 
 type Errors = { crn?: string; code?: string; title?: string };
-
-function isTextField(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable ||
-      ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-  );
-}
 
 /** `onAdd` should reject if the course could not be saved. */
 export function QuickAdd({
@@ -40,7 +33,7 @@ export function QuickAdd({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== 'q') return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.defaultPrevented || isTextField(event.target)) return;
+      if (event.defaultPrevented || isTypingTarget(event.target)) return;
       event.preventDefault();
       crnRef.current?.focus();
     };

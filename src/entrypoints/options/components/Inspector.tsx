@@ -6,10 +6,10 @@ import type { GroupChoice } from '../../../core/groupPicker';
 import { MAX_GROUP_NAME, MAX_NOTE } from '../../../core/limits';
 import { groupSummary, type RulePatch } from '../../../core/plan';
 import type { Attempt, Plan } from '../../../core/schema';
+import { Kbd } from '../../../ui/components/Kbd';
 import { GroupInput } from './GroupInput';
 import { GroupDot, NeedStepper } from './GroupsPanel';
 import { InfoTip } from './InfoTip';
-import { Kbd } from './Kbd';
 
 const RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--run-accent)]';
