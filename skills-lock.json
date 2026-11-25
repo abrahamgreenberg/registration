@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "react": {
+      "source": "pproenca/dot-skills",
+      "commit": "cf93c57cac89d6fc3e4194686000411567f5caf3",
+      "sourceType": "github",
+      "skillPath": "skills/.curated/react/SKILL.md",
+      "computedHash": "28c290a7c9eaa7c638bdc16bf211dd0afc4e8ae789810687e63d68c56f62bfb2"
+    }
+  }
+}
