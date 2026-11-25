@@ -2,15 +2,13 @@ import { Check, Plus, Tag } from 'lucide-react';
 import {
   type ComponentProps,
   type KeyboardEvent,
-  useCallback,
-  useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { type GroupChoice, pickerOptions } from '../../../core/groupPicker';
+import { useAnchorRect } from '../../../ui/hooks/useAnchorRect';
 
 type Props = ComponentProps<'input'> & {
   /** Every group in the plan, with its color. */
@@ -49,28 +47,12 @@ export function GroupInput({
   // null means "show every group"; it becomes the text once the person types.
   const [filter, setFilter] = useState<string | null>(null);
   const [active, setActive] = useState(-1);
-  const [box, setBox] = useState<DOMRect | null>(null);
+  const box = useAnchorRect(input, open);
 
   const options = pickerOptions(groups, filter);
   const current = String(rest.value ?? '')
     .trim()
     .toLowerCase();
-
-  const measure = useCallback(() => {
-    if (input.current) setBox(input.current.getBoundingClientRect());
-  }, []);
-  useLayoutEffect(() => {
-    if (open) measure();
-  }, [open, measure]);
-  useEffect(() => {
-    if (!open) return;
-    window.addEventListener('scroll', measure, true);
-    window.addEventListener('resize', measure);
-    return () => {
-      window.removeEventListener('scroll', measure, true);
-      window.removeEventListener('resize', measure);
-    };
-  }, [open, measure]);
 
   const show = () => {
     setFilter(null);

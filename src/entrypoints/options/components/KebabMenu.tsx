@@ -5,11 +5,12 @@ import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useAnchorRect } from '../../../ui/hooks/useAnchorRect';
+import { useDismissOnOutsidePointer } from '../../../ui/hooks/useDismissOnOutsidePointer';
 import { RING } from './styles';
 
 export type MenuItem = {
@@ -38,8 +39,9 @@ export function KebabMenu({
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState<DOMRect | null>(null);
   const menuId = useId();
+  const box = useAnchorRect(button, open);
+  useDismissOnOutsidePointer(open, [wrap, menu], () => setOpen(false));
 
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const focusItem = useCallback((index: number) => {
@@ -51,40 +53,11 @@ export function KebabMenu({
     enabled[wrapped]?.focus();
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      const target = e.target as Node;
-      if (!wrap.current?.contains(target) && !menu.current?.contains(target))
-        setOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointer);
-    return () => document.removeEventListener('pointerdown', onPointer);
-  }, [open]);
-
   // The first item takes focus once the menu is on screen.
   const placed = box !== null;
   useEffect(() => {
     if (open && placed) focusItem(0);
   }, [open, placed, focusItem]);
-
-  // The menu is drawn in the page body, outside the card, so no card, overflow
-  // or fade can hide it. Its place follows the button.
-  const measure = useCallback(() => {
-    if (button.current) setBox(button.current.getBoundingClientRect());
-  }, []);
-  useLayoutEffect(() => {
-    if (open) measure();
-  }, [open, measure]);
-  useEffect(() => {
-    if (!open) return;
-    window.addEventListener('scroll', measure, true);
-    window.addEventListener('resize', measure);
-    return () => {
-      window.removeEventListener('scroll', measure, true);
-      window.removeEventListener('resize', measure);
-    };
-  }, [open, measure]);
 
   const close = (refocus: boolean) => {
     setOpen(false);

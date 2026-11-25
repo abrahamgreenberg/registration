@@ -1,14 +1,8 @@
 import { CircleHelp } from 'lucide-react';
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type ReactNode, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useAnchorRect } from '../../../ui/hooks/useAnchorRect';
+import { useDismissOnOutsidePointer } from '../../../ui/hooks/useDismissOnOutsidePointer';
 import { RING } from './styles';
 
 const WIDTH = 288;
@@ -34,38 +28,12 @@ export function InfoTip({
 }) {
   const [pinned, setPinned] = useState(false);
   const [hover, setHover] = useState(false);
-  const [box, setBox] = useState<DOMRect | null>(null);
   const wrap = useRef<HTMLSpanElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
   const id = useId();
   const open = pinned || hover;
-
-  const measure = useCallback(() => {
-    if (wrap.current) setBox(wrap.current.getBoundingClientRect());
-  }, []);
-  useLayoutEffect(() => {
-    if (open) measure();
-  }, [open, measure]);
-  useEffect(() => {
-    if (!open) return;
-    window.addEventListener('scroll', measure, true);
-    window.addEventListener('resize', measure);
-    return () => {
-      window.removeEventListener('scroll', measure, true);
-      window.removeEventListener('resize', measure);
-    };
-  }, [open, measure]);
-
-  useEffect(() => {
-    if (!pinned) return;
-    const onPointer = (e: PointerEvent) => {
-      const target = e.target as Node;
-      if (!wrap.current?.contains(target) && !tip.current?.contains(target))
-        setPinned(false);
-    };
-    document.addEventListener('pointerdown', onPointer);
-    return () => document.removeEventListener('pointerdown', onPointer);
-  }, [pinned]);
+  const box = useAnchorRect(wrap, open);
+  useDismissOnOutsidePointer(pinned, [wrap, tip], () => setPinned(false));
 
   const width = Math.min(WIDTH, window.innerWidth - MARGIN * 2);
   const place = (rect: DOMRect) => {
