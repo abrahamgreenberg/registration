@@ -17,6 +17,13 @@
     }
   },
   "files": {
-    "includes": ["**", "!.output", "!.wxt", "!node_modules", "!pnpm-lock.yaml"]
+    "includes": [
+      "**",
+      "!.output",
+      "!.claude",
+      "!.wxt",
+      "!node_modules",
+      "!pnpm-lock.yaml"
+    ]
   }
 }

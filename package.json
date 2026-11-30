@@ -1,13 +1,15 @@
 {
   "name": "registration-copilot",
-  "version": "0.0.0",
+  "version": "2026.11.30.1",
   "private": true,
   "description": "Plan your course registration cycles: ranked lists of CRNs per registration window.",
   "type": "module",
+  "packageManager": "pnpm@11.17.0",
   "scripts": {
     "dev": "wxt",
     "build": "wxt build",
     "zip": "wxt zip",
+    "version:bump": "node scripts/bump-version.mjs",
     "compile": "tsc --noEmit",
     "postinstall": "wxt prepare",
     "test": "vitest run",
