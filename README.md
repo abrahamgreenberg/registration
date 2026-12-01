@@ -2,19 +2,6 @@
 
 _A registration decision tree built into an easy-to-use chrome extension that enables students to register for competitive classes when it comes to registration day._
 
-## Demo
-
-<table>
-	<tr>
-		<td>The main view of registration copilot is the setup view. This allows you to manage multiple decision trees, add courses and set your preferences if a course is full/waitlisted. </td>
-		<td><video src="docs/demo/setup.mp4" controls width="500px"></video></td>
-	</tr>
-  <tr>
-		<td><video src="docs/demo/registration.mp4" controls width="500px"></video></td>
-		<td>When it comes to registration day itself, the registration view (utilising the sidebar feature built into chrome) allows you to quickly work you're way through the decision tree as you register for courses.</td>
-	</tr>
-</table>
-
 ## Why It Exists
 
 Registration at colleges for good/popular classes can often fill up in a matter of seconds. This extension aims to provide students with a structured, fast and easy way to prepare themselves for registration day building up a schedule they want in an elegant solution.
@@ -52,27 +39,67 @@ Courses can have various behaviours set before registration for example:
 - `When I'm waitlisted` - count this course as registered or keep trying other courses in this group.
 - `When it's full` - Move on or try this course again.
 
-<!-- ### Keyboard Shortcuts
+### Keyboard Shortcuts
+
+![Demonstration of shortcuts on the extension pane](docs/demo/keyboard.gif)
+
+Shortcuts can be used in order to quickly mark a class as registered/waitlisted/full:
+
+- `r` - Class marked as registered.
+- `w` - Class marked as waitlisted.
+- `f` - Class marked as full.
 
 ### Global Shortcuts
 
+![Demonstration of global shortcuts](docs/demo/global-shortcuts.gif)
+
+Shortcuts can also be registered using chromes global extension shortcut registration. This means CRNs can be copied from anywhere in the chrome window.
+
 ### Dry Run
 
+![Demonstration of dry run feature](docs/demo/dryrun.gif)
+
+Users can run a dry run in order to practice scenarios for registration day and ensure they have all their rules setup correctly.
+
 ### Run Summary
+
+![Demonstration of run summary](docs/demo/summary.gif)
+
+Once a user has finished demonstrating for a cycle, the extension will display a summary of what actions a user needs to take including:
+
+- What courses they should be registered for.
+- What courses they can drop the waitlist for.
 
 ## Install
 
 ### From the Chrome Web Store
 
+_WIP_
+
 ### From Source
 
-## Quick Start
+1. Clone the repository:
 
-## Shortcuts Reference
+```
+git clone https://github.com/abrahamgreenberg/registration
+```
 
-## Permissions
+2. Install the required dependencies using pnpm:
 
-## Privacy
+```
+cd registration
+pnpm install
+```
+
+3. Build the package
+
+```
+pnpm build
+```
+
+4. Install by loading unpacked in chrome developer settings with manifest `.../registration/.output/chrome-mv3/manifest.json`
+
+<!-- ## Permissions
 
 ## How It's Built
 
@@ -96,8 +123,16 @@ Courses can have various behaviours set before registration for example:
 
 ### Regenerating the Demo Media
 
-## Roadmap
+## Roadmap -->
 
 ## License
 
-## Author -->
+This project is licensed under GNU GPL 3.0
+
+## Author
+
+Abraham Greenberg: [`agreen21@mail.yu.edu`](mailto:agreen21@mail.yu.edu)
+
+```
+
+```
