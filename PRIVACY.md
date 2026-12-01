@@ -35,12 +35,12 @@ This information is only used to run the extension's features. You can remove al
 
 ## Permissions
 
-| Permission       | Why it is needed                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------ |
-| `storage`        | Saves your plans, rules and run progress on your device.                                                     |
-| `sidePanel`      | Shows the run panel beside your page.                                                                        |
+| Permission       | Why it is needed                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `storage`        | Saves your plans, rules and run progress on your device.                                                                  |
+| `sidePanel`      | Shows the run panel beside your page.                                                                                     |
 | `clipboardWrite` | Copies the next CRN to your clipboard so you can paste it. The extension only writes to the clipboard and never reads it. |
-| `offscreen`      | Chrome does not let an extension's background service worker write to the clipboard, so a hidden extension page does it. |
+| `offscreen`      | Chrome does not let an extension's background service worker write to the clipboard, so a hidden extension page does it.  |
 
 ## Backups and exports
 
