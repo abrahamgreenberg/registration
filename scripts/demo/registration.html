@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Add / Drop Classes</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Georgia, 'Times New Roman', serif; background: #f4f1ea; color: #1c2430; }
+  header { background: #12305c; color: #fff; padding: 12px 40px; display: flex; align-items: center; gap: 18px; border-bottom: 5px solid #c9a227; }
+  .crest { width: 46px; height: 46px; border-radius: 50%; background: #c9a227; display: grid; place-items: center; color: #12305c; font-weight: 700; font-size: 22px; }
+  header h1 { font-size: 24px; margin: 0; font-weight: 600; letter-spacing: .02em; }
+  header small { display: block; font-size: 13px; opacity: .8; font-family: Inter, sans-serif; }
+  nav { background: #fff; border-bottom: 1px solid #d9d3c3; padding: 10px 40px; font: 14px Inter, sans-serif; display: flex; gap: 26px; color: #12305c; }
+  nav b { border-bottom: 2px solid #c9a227; padding-bottom: 8px; }
+  main { padding: 16px 40px; max-width: 1100px; }
+  h2 { font-size: 22px; margin: 0 0 4px; color: #12305c; }
+  .sub { font: 14px Inter, sans-serif; color: #5a6475; margin-bottom: 10px; }
+  .open { display: inline-block; background: #e3f4e5; color: #1b6b2a; border: 1px solid #a9d8b0; font: 600 13px Inter, sans-serif; padding: 5px 12px; border-radius: 4px; margin: 0 14px 12px 0; }
+  table { border-collapse: collapse; width: 100%; background: #fff; border: 1px solid #d9d3c3; font: 15px Inter, sans-serif; }
+  th { background: #ece7d8; text-align: left; padding: 7px 14px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #4a5060; }
+  td { padding: 3px 14px; border-top: 1px solid #eee8d8; height: 38px; }
+  td.n { width: 50px; color: #8a8f99; }
+  input { font: 600 16px 'JetBrains Mono', monospace; width: 170px; padding: 4px 10px; border: 1px solid #b9b19b; border-radius: 4px; letter-spacing: .1em; }
+  input:focus { outline: 2px solid #12305c; border-color: #12305c; }
+  .st { font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+  .ok { color: #1b6b2a; } .wl { color: #a15c00; } .err { color: #b3261e; } .wait { color: #5a6475; }
+  .spin { width: 14px; height: 14px; border: 2px solid #c8cdd6; border-top-color: #12305c; border-radius: 50%; animation: s .7s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  button { margin: 0 0 12px; background: #12305c; color: #fff; border: 0; border-radius: 5px; font: 600 16px Inter, sans-serif; padding: 12px 26px; cursor: pointer; }
+  button:hover { background: #1b4585; }
+</style>
+</head>
+<body>
+<header><div class="crest">S</div><h1>State University<small>Student Registration · Fall 2026</small></h1></header>
+<nav><span>Student Home</span><span>Degree Audit</span><b>Add / Drop Classes</b><span>Holds</span></nav>
+<main>
+  <h2>Add or drop classes</h2>
+  <div class="sub">Enter a Course Reference Number (CRN) for each class you want to add.</div>
+  <span class="open">● Registration is open</span>
+  <button id="submit" type="button">Submit changes</button>
+  <table>
+    <thead><tr><th>#</th><th>CRN</th><th>Status</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
+<script src="registration.js"></script>
+</body>
+</html>
