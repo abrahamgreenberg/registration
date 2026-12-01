@@ -99,31 +99,88 @@ pnpm build
 
 4. Install by loading unpacked in chrome developer settings with manifest `.../registration/.output/chrome-mv3/manifest.json`
 
-<!-- ## Permissions
+## Permissions
+
+The permission needs 4 built-in chrome permissions:
+
+| Permission       | Why Justification                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| `storage`        | Saves courses, rules and the current run on device.                                                 |
+| `sidePanel`      | Shows the run panel next to the registration page.                                                  |
+| `clipboardWrite` | Copies the next CRN so it can be pasted into the registration form.                                 |
+| `offscreen`      | Chrome does not let a service worker write to the clipboard, so a hidden page does the copy for it. |
 
 ## How It's Built
 
 ### Tech Stack
 
+- **[WXT](https://wxt.dev)**: extension framework for Chrome Manifest V3, with a fast dev loop and a typed manifest.
+- **React 19 + TypeScript**: the options page and side panel.
+- **Tailwind CSS 4**: styling, with shared design tokens.
+- **Zod**: validates everything read from storage, imports and messages.
+- **dnd-kit**: drag-and-drop ordering of courses.
+- **Vitest + fast-check**: unit and property-based tests.
+- **Biome**: linting and formatting.
+- **Playwright + ffmpeg**: generate the demo videos and GIFs from the real extension build.
+
 ### Architecture
+
+The extension has three parts that share one set of pure logic:
+
+```
+ Options page ──┐                               ┌── chrome.storage.local
+ (plan courses) │   typed messages   ┌────────┐ │   (cycles, plans, run)
+                ├──────────────────▶ │Service │ ├── chrome.storage.session
+ Side panel  ───┘                    │ worker │ │   (dry runs)
+ (run it)                            └───┬────┘ └── Offscreen page
+                                         │              (clipboard)
+ Global shortcuts ───────────────────────┘
+                       src/core: pure decision engine
+```
+
+- **Core (`src/core`)**: the decision engine, rules, groups and run summary. It has no browser APIs, so it runs and is tested in plain Node.
+- **Service worker (`src/background`)**: owns the run. The side panel and the global shortcuts both go through the same handlers, so every route marks a course the same way. A lock stops two rapid shortcuts from overwriting each other.
+- **UI (`src/entrypoints`)**: the options page, where you plan, and the side panel, where you run. Both read the run through hooks and send changes as typed messages.
+- **Data (`src/data`)**: storage repositories that validate everything with Zod when it is read or written.
+- **Offscreen page**: Chrome's service workers cannot touch the clipboard, so the copy happens in a hidden document created on demand.
 
 ### Project Structure
 
-## Engineering Highlights
+```
+src/
+  core/          Pure logic: engine, rules, run state, schemas (no browser APIs)
+  background/    Service worker: command handlers, locking, clipboard
+  data/          Storage repositories (chrome.storage.local / session)
+  messaging/     Typed messages between the UI and the service worker
+  entrypoints/
+    background.ts  Service worker entry
+    options/       Options page: plan courses, rules and groups
+    sidepanel/     Side panel: the live run
+    offscreen/     Hidden page used for clipboard writes
+  ui/            Shared hooks, components and styles
+scripts/
+  bump-version.mjs  Sets the date version (YYYY.M.D.rev)
+  demo/             Procedural demo videos and GIFs
+docs/demo/       Generated README media
+.github/workflows/ci.yml  Lint, typecheck, test and build on every PR
+```
 
 ## Development
 
-### Setup
+This project was largely developed with UX in mind. In early stages of the project and early mock implementations there was a lot of complexity added by creating unneccessary views such as a decision tree preview in the form of nodes and spans. This functionality was cut as the added complexity did not have any immediate benefit to the functionality of the program.
 
 ### Scripts
 
+- `pnpm version:bump` - Bump the global version stored in package.json. This package uses a date version format i.e `yyyy.m.d.REV`, e.g.`2026.11.30.2`
+- `python3 make-icons.py` - Procedurally generate icons for the extension in various sizes.
+
 ### Testing
 
-### CI and Versioning
+- `pnpm test` - This project defines a number of unit tests with vitest.
 
-### Regenerating the Demo Media
+### Regenerating the Demo Media (requires FFMPEG)
 
-## Roadmap -->
+- `pnpm demo` - Generate demo videos/gifs proceduraly with playwright. This allows the demo videos to easily be updated with any future functionality/UI changes.
 
 ## License
 
@@ -132,7 +189,3 @@ This project is licensed under GNU GPL 3.0
 ## Author
 
 Abraham Greenberg: [`agreen21@mail.yu.edu`](mailto:agreen21@mail.yu.edu)
-
-```
-
-```
