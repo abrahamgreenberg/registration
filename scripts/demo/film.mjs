@@ -107,6 +107,7 @@ async function prepareReady(ctx, id) {
 function director(page, sw) {
   const d = {
     page,
+    sw,
     sleep,
     opt: page.frameLocator('#options'),
     side: page.frameLocator('#side'),
@@ -608,9 +609,318 @@ const clips = {
       await d.caption('Run summary: what registered, what to chase', 3200);
     },
   },
+
+  main: {
+    kind: 'stills',
+    needs: 'running',
+    about: 'PNG: the main product image (docs/store/main.png)',
+    async run(d) {
+      await d.sleep(800);
+      await d.stage('tab', 'reg');
+      await d.stage('panel', true);
+      await d.sleep(1200);
+      for (let row = 1; row <= 6; row++) {
+        await d.runRow(row, { gap: 120, click: row === 1, copy: row === 1 });
+      }
+      await d.stage('keys', null);
+      await d.stage('caption', null);
+      await d.moveTo(760, 560, 500);
+      await d.sleep(600);
+      await d.snap('main', 1600, 900);
+    },
+  },
+
+  store: {
+    kind: 'stills',
+    needs: 'ready',
+    entry: 'store.html',
+    about: 'PNGs: Chrome Web Store screenshots (5), small tile, marquee',
+    async run(d) {
+      const { page, opt, side } = d;
+      const chips = [
+        'Auto-copy',
+        'Global shortcuts',
+        'Rules & groups',
+        'Dry run',
+        'Run summary',
+        '100% local',
+      ];
+      // One real browser window on the right of a 1280 x 800 screenshot.
+      const win = { left: 496, top: 50, width: 728, height: 654 };
+      const bodyH = win.height - 38;
+      const pane = (id, src, nw, scale) => ({
+        id,
+        src,
+        nw,
+        scale,
+        nh: Math.round(bodyH / scale),
+      });
+      const shot = (n, kicker, title, sub, bullets, panes, url) => ({
+        layout: 'shot',
+        w: 1280,
+        h: 800,
+        n,
+        kicker,
+        title,
+        sub,
+        bullets,
+        chips,
+        win,
+        panes,
+        url,
+      });
+      const compose = async (spec) => {
+        await page.setViewportSize({ width: spec.w, height: spec.h });
+        await page.evaluate((s) => window.store.compose(s), spec);
+        await d.sleep(1100);
+      };
+      const beside = async (loc, dx = 60) => {
+        await loc.scrollIntoViewIfNeeded();
+        const b = await loc.boundingBox();
+        await page.mouse.click(b.x + b.width + dx, b.y + b.height / 2);
+        await d.sleep(700);
+      };
+      const OPTIONS = 'Registration Copilot';
+
+      // 1. Plan
+      const plan = shot(
+        1,
+        'Plan',
+        'Plan every course before registration opens',
+        'One ranked list per registration window, ready the night before.',
+        [
+          ['Rank your courses', 'in the order you want to try them'],
+          ['Save the CRN, course code and title', 'for every section'],
+          ['Drag to reorder', 'and add a course in seconds with Q'],
+          ['A checklist', 'so nothing is forgotten before the big day'],
+          ['Try it instantly', 'with one click of sample data'],
+        ],
+        [pane('options', 'options.html', 905, 0.8)],
+        OPTIONS,
+      );
+      await compose(plan);
+      await opt.getByRole('button', { name: 'Open' }).click();
+      await d.sleep(900);
+      await d.scrollOptions(330);
+      await d.sleep(900);
+      await d.snap('screenshot-1-plan', 1280, 800);
+
+      // 2. Rules
+      const rules = shot(
+        2,
+        'Rules',
+        'Decide what happens after every answer',
+        'Set it once. The extension applies it on registration day.',
+        [
+          ['Registered:', 'drop the backups you no longer need'],
+          ['Waitlisted:', 'keep trying, or secure the spot'],
+          ['Full:', 'move on, or retry once at the end'],
+          ['Groups:', 'need 2 of 4? Extras drop out when it is met'],
+          ['Colors and badges', 'show each rule at a glance'],
+        ],
+        [pane('options', 'options.html', 905, 0.8)],
+        OPTIONS,
+      );
+      await compose(rules);
+      await opt.getByRole('button', { name: 'Open' }).click();
+      await d.sleep(900);
+      await beside(opt.getByText('21003', { exact: true }).first());
+      await opt.getByText('Secure', { exact: true }).first().click();
+      await d.sleep(500);
+      await opt.getByText('Retry once', { exact: true }).first().click();
+      await d.sleep(900);
+      await d.snap('screenshot-2-rules', 1280, 800);
+
+      // 3. Dry run
+      const dry = shot(
+        3,
+        'Rehearse',
+        'Practice with a dry run first',
+        'Walk through the whole list with no risk and no mistakes saved.',
+        [
+          ['Answer R, W or F', 'and watch your rules play out'],
+          ['Nothing is saved', 'and nothing is sent anywhere'],
+          ['Spot mistakes', 'in your rules before they cost you a seat'],
+          ['Press U', 'to undo any answer'],
+          ['Run it again', 'as many times as you like'],
+        ],
+        [
+          pane('options', 'options.html', 640, 0.6),
+          { ...pane('side', 'sidepanel.html', 400, 0.8) },
+        ],
+        OPTIONS,
+      );
+      await compose(dry);
+      await opt.getByRole('button', { name: 'Open' }).click();
+      await d.sleep(700);
+      await opt
+        .getByRole('button', { name: /Run it again|Try a dry run/ })
+        .click();
+      await d.sleep(1500);
+      await side.locator('section[aria-label="Next up"] h2').click();
+      for (const k of ['r', 'w', 'f']) {
+        await page.keyboard.press(k);
+        await d.sleep(450);
+      }
+      await d.sleep(600);
+      await d.snap('screenshot-3-dry-run', 1280, 800);
+      // Finish the rehearsal so the real run is allowed to start.
+      for (let i = 0; i < 60 && (await d.remaining()); i++) {
+        await page.keyboard.press('r');
+        await d.sleep(150);
+      }
+      await side
+        .getByText(/finished/i)
+        .first()
+        .waitFor({ timeout: 15000 });
+      await side
+        .getByRole('button', { name: /Leave dry run/ })
+        .first()
+        .click();
+      await d.sleep(800);
+
+      // Start the real run for the rest of the images.
+      await compose(plan);
+      await opt.getByRole('button', { name: 'Start run' }).first().click();
+      await d.sleep(1500);
+
+      // 4. Registration day
+      const live = shot(
+        4,
+        'Register',
+        'Be fast on registration day',
+        'The next CRN is always ready to paste. Answer with one key.',
+        [
+          ['Auto-copy', 'puts the next CRN on your clipboard'],
+          ['Paste, submit, answer', 'then the next one is ready'],
+          ['Global shortcuts', 'work from any tab: Alt+Shift+C / R / W / F'],
+          ['The toolbar badge', 'counts the courses you have left'],
+          ['Full courses', 'come back around automatically'],
+        ],
+        [
+          pane('reg', 'registration.html', 560, 0.72),
+          pane('side', 'sidepanel.html', 400, 0.8),
+        ],
+        'registration.example.edu/add-drop',
+      );
+      await compose(live);
+      for (let row = 1; row <= 3; row++) {
+        await d.runRow(row, { gap: 450, click: row === 1, copy: row === 1 });
+      }
+      const crn = await d.nextCrn();
+      await page.keyboard.insertText(crn);
+      await d.sleep(200);
+      await page.keyboard.press('Enter');
+      await d.sleep(700);
+      const status = await d.reg.locator('tbody tr').nth(3).textContent();
+      const [command, letter] = /Registered/.test(status ?? '')
+        ? ['mark-registered', 'R']
+        : /Waitlisted/.test(status ?? '')
+          ? ['mark-waitlisted', 'W']
+          : ['mark-full', 'F'];
+      await d.stage('keys', ['Alt', 'Shift', letter], true);
+      await d.sw.evaluate(
+        (n) => chrome.commands.onCommand.dispatch(n),
+        command,
+      );
+      await d.sleep(500);
+      await d.syncBadge();
+      await d.sleep(500);
+      await d.snap('screenshot-4-registration-day', 1280, 800);
+      await d.stage('keys', null);
+
+      // Small promo tile: 440 x 280
+      await compose({
+        layout: 'tile',
+        w: 440,
+        h: 280,
+        sub: 'Plan it. Rehearse it. Run registration day.',
+        chips: ['Auto-copy', 'Rules', 'Dry run', 'Shortcuts'],
+        win: { left: 262, top: 64, width: 178, height: 230 },
+        note: 'Copies each CRN, applies your rules and works from any tab.',
+        panes: [pane('side', 'sidepanel.html', 400, 0.5)],
+      });
+      await d.snap('promo-small-440x280', 440, 280);
+
+      // Marquee promo tile: 1400 x 560
+      const mb = 540 - 38;
+      await compose({
+        layout: 'marquee',
+        w: 1400,
+        h: 560,
+        title: 'Your registration plan, ready the moment seats open',
+        sub: 'A decision tree for competitive classes, built into Chrome. It never automates your school’s site.',
+        features: [
+          ['Auto-copy', 'The next CRN is on your clipboard.'],
+          ['Global shortcuts', 'Answer from any tab, no clicking.'],
+          ['Rules & groups', 'Registered, waitlisted, full: decided.'],
+          ['Dry run', 'Rehearse the whole list first.'],
+          ['Run summary', 'What to keep and what to drop.'],
+          ['100% local', 'No account, no tracking.'],
+        ],
+        win: { left: 716, top: 40, width: 628, height: 540 },
+        panes: [
+          {
+            id: 'options',
+            src: 'options.html',
+            nw: 760,
+            scale: 0.5,
+            nh: Math.round(mb / 0.5),
+          },
+          {
+            id: 'side',
+            src: 'sidepanel.html',
+            nw: 400,
+            scale: 0.62,
+            nh: Math.round(mb / 0.62),
+          },
+        ],
+        url: OPTIONS,
+      });
+      await opt
+        .getByRole('button', { name: /Open|Resume run/ })
+        .first()
+        .click();
+      await d.sleep(900);
+      await d.scrollOptions(260);
+      await d.sleep(800);
+      await d.snap('promo-marquee-1400x560', 1400, 560);
+
+      // 5. Summary and privacy
+      const done = shot(
+        5,
+        'Review',
+        'Know exactly what to do next',
+        'A clear summary the moment your list is finished.',
+        [
+          ['What you are registered for', 'and what is waitlisted'],
+          ['Waitlists you can drop', 'now that a better spot is secure'],
+          ['Full courses to chase', 'while seats may still open'],
+          ['Backup and restore', 'your plans as a file'],
+          ['100% local', 'no account, no tracking, nothing leaves your device'],
+        ],
+        [
+          pane('options', 'options.html', 640, 0.6),
+          pane('side', 'sidepanel.html', 400, 0.8),
+        ],
+        OPTIONS,
+      );
+      await compose(done);
+      await side.locator('section[aria-label="Next up"] h2').click();
+      const answers = ['r', 'w', 'r', 'f', 'r', 'r', 'w', 'r'];
+      for (let i = 0; i < 40 && (await d.remaining()); i++) {
+        await page.keyboard.press(answers[i % answers.length]);
+        await d.sleep(250);
+      }
+      await d.sleep(1200);
+      await d.snap('screenshot-5-summary', 1280, 800);
+    },
+  },
 };
 
 // ---------------------------------------------------------------- the runner
+
+const STORE_OUT = resolve('docs/store');
 
 async function film(name, clip, work) {
   const ext = join(work, 'ext');
@@ -623,9 +933,21 @@ async function film(name, clip, work) {
     'stage.js',
     'registration.html',
     'registration.js',
+    'store.html',
+    'store.js',
   ]) {
     copyFileSync(resolve('scripts/demo', f), join(ext, f));
   }
+  // The same fonts the app uses, for the text around the real pages.
+  const fonts = resolve('node_modules/@fontsource-variable');
+  copyFileSync(
+    join(fonts, 'inter/files/inter-latin-wght-normal.woff2'),
+    join(ext, 'inter.woff2'),
+  );
+  copyFileSync(
+    join(fonts, 'space-grotesk/files/space-grotesk-latin-wght-normal.woff2'),
+    join(ext, 'grotesk.woff2'),
+  );
 
   if (clip.needs !== 'fresh') {
     const ctx = await launch(profile, ext);
@@ -637,8 +959,9 @@ async function film(name, clip, work) {
   const id = await extensionId(ctx);
   const page = await ctx.newPage();
   const titled = clip.kind === 'mp4';
+  const stills = clip.kind === 'stills';
   await page.goto(
-    `chrome-extension://${id}/stage.html${titled ? '' : '?card=0'}`,
+    `chrome-extension://${id}/${clip.entry ?? `stage.html${titled ? '' : '?card=0'}`}`,
   );
   await page.waitForTimeout(1500);
   // Always the live service worker (it may have restarted since launch).
@@ -652,6 +975,35 @@ async function film(name, clip, work) {
     await page.waitForTimeout(1200);
     await d.stage('tab', 'reg');
     await page.waitForTimeout(600);
+  }
+
+  if (stills) {
+    // Stills: no recording, just named screenshots at exact pixel sizes.
+    const raws = [];
+    d.snap = async (file, w, h) => {
+      await page.setViewportSize({ width: w, height: h });
+      await sleep(300);
+      const raw = join(work, `${file}.raw.png`);
+      await page.screenshot({
+        path: raw,
+        clip: { x: 0, y: 0, width: w, height: h },
+      });
+      raws.push([file, raw]);
+    };
+    await clip.run(d);
+    await ctx.close();
+    mkdirSync(STORE_OUT, { recursive: true });
+    for (const [file, raw] of raws) {
+      // The Web Store wants 24-bit PNGs: no alpha channel.
+      const out = join(STORE_OUT, `${file}.png`);
+      execFileSync(
+        FFMPEG,
+        ['-y', '-v', 'error', '-i', raw, '-pix_fmt', 'rgb24', out],
+        { stdio: 'inherit' },
+      );
+      console.log(`  wrote ${out}`);
+    }
+    return;
   }
 
   const cdp = await ctx.newCDPSession(page);

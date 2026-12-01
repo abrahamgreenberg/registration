@@ -1,5 +1,15 @@
 # Registration Copilot
 
+# Registration Copilot
+
+[![CI](https://github.com/abrahamgreenberg/registration/actions/workflows/ci.yml/badge.svg)](https://github.com/abrahamgreenberg/registration/actions/workflows/ci.yml)
+[![License: GPL v3](https://img.shields.io/github/license/abrahamgreenberg/registration)](LICENSE)
+[![Version](https://img.shields.io/github/package-json/version/abrahamgreenberg/registration)](package.json)
+![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Tests](https://img.shields.io/badge/tests-450%2B-brightgreen)
+
 _A registration decision tree built into an easy-to-use chrome extension that enables students to register for competitive classes when it comes to registration day._
 
 ## Why It Exists
@@ -103,7 +113,7 @@ pnpm build
 
 The permission needs 4 built-in chrome permissions:
 
-| Permission       | Why Justification                                                                                   |
+| Permission       | Justification                                                                                       |
 | ---------------- | --------------------------------------------------------------------------------------------------- |
 | `storage`        | Saves courses, rules and the current run on device.                                                 |
 | `sidePanel`      | Shows the run panel next to the registration page.                                                  |
