@@ -113,7 +113,7 @@ pnpm build
 
 The permission needs 4 built-in chrome permissions:
 
-| Permission       | Why Justification                                                                                   |
+| Permission       | Justification                                                                                       |
 | ---------------- | --------------------------------------------------------------------------------------------------- |
 | `storage`        | Saves courses, rules and the current run on device.                                                 |
 | `sidePanel`      | Shows the run panel next to the registration page.                                                  |
