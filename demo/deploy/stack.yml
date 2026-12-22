@@ -1,7 +1,7 @@
 # registration: the public demo site (the extension running in a web page).
 # Portainer -> Stacks -> Add stack; env var REGISTRATION_TAG (defaults to latest).
 # Registry must be added in Portainer -> Registries (user: deployer).
-# CLI: docker stack deploy --with-registry-auth -c stack.yml registration
+# CLI: docker stack deploy --with-registry-auth -c demo/deploy/stack.yml registration
 services:
   web:
     image: registry.abrahamgreenberg.co.uk/apps/registration:${REGISTRATION_TAG:-latest}

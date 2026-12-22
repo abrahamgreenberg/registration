@@ -1,5 +1,7 @@
 # The public demo site: the real extension running in a web page.
-# Build:  docker build -t registration .      Serves on port 8080.
+# Build from the repo root (the context is the whole repo):
+#   docker build -f demo/deploy/Dockerfile -t registration .
+# Serves on port 8080. Dockerfile.dockerignore next to this file trims the context.
 
 FROM node:24-alpine AS build
 WORKDIR /app
@@ -12,13 +14,14 @@ COPY src ./src
 COPY public ./public
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
-COPY scripts/demo ./scripts/demo
-RUN pnpm build && node scripts/demo/build-site.mjs
+COPY demo/site ./demo/site
+COPY demo/mock-registration ./demo/mock-registration
+RUN pnpm build && node demo/site/build.mjs
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine
-COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
-COPY deploy/security-headers.conf /etc/nginx/security-headers.conf
-COPY --from=build /app/dist-demo /usr/share/nginx/html
+COPY demo/deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY demo/deploy/security-headers.conf /etc/nginx/security-headers.conf
+COPY --from=build /app/.output/demo-site /usr/share/nginx/html
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD wget -qO /dev/null http://127.0.0.1:8080/healthz || exit 1
