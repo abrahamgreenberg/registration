@@ -1,25 +1,25 @@
-import { useEffect, useEffectEvent } from "react";
-import { attemptLabel } from "../../core/describe";
-import { groupColorIndexes } from "../../core/plan";
-import { ProjectLinks } from "../../ui/components/ProjectLinks";
-import { useCycles } from "../../ui/hooks/useCycles";
-import { useRun } from "../../ui/hooks/useRun";
-import { useRunActions } from "../../ui/hooks/useRunActions";
-import { useRunStatus } from "../../ui/hooks/useRunStatus";
-import { isTypingTarget } from "../../ui/isTypingTarget";
+import { useEffect, useEffectEvent } from 'react';
+import { attemptLabel } from '../../core/describe';
+import { groupColorIndexes } from '../../core/plan';
+import { ProjectLinks } from '../../ui/components/ProjectLinks';
+import { useCycles } from '../../ui/hooks/useCycles';
+import { useRun } from '../../ui/hooks/useRun';
+import { useRunActions } from '../../ui/hooks/useRunActions';
+import { useRunStatus } from '../../ui/hooks/useRunStatus';
+import { isTypingTarget } from '../../ui/isTypingTarget';
 import {
   frozenText,
   outcomeLines,
   queueRows,
   remainingText,
   summarySections,
-} from "../../ui/runView";
-import { DryBanner } from "./components/DryBanner";
-import { NextUpCard } from "./components/NextUpCard";
-import { OutcomeButtons } from "./components/OutcomeButtons";
-import { PanelHeader } from "./components/PanelHeader";
-import { Queue } from "./components/Queue";
-import { SummaryCard } from "./components/SummaryCard";
+} from '../../ui/runView';
+import { DryBanner } from './components/DryBanner';
+import { NextUpCard } from './components/NextUpCard';
+import { OutcomeButtons } from './components/OutcomeButtons';
+import { PanelHeader } from './components/PanelHeader';
+import { Queue } from './components/Queue';
+import { SummaryCard } from './components/SummaryCard';
 
 function Message({ children }: { children: string }) {
   return (
@@ -47,7 +47,7 @@ export default function App() {
     useRun();
   const { status: runStatus } = useRunStatus();
   // A real run in progress that the practice run is sitting on top of.
-  const realRunWaiting = dry && runStatus.run?.status === "running";
+  const realRunWaiting = dry && runStatus.run?.status === 'running';
   const { data: cycles, loading: cyclesLoading } = useCycles();
   const actions = useRunActions({ run, state, nextUp, dry });
   const cycleName = cycles.find((c) => c.id === run?.cycleId)?.name;
@@ -62,20 +62,20 @@ export default function App() {
     )
       return;
     const key = e.key.toLowerCase();
-    if (key === "r" || key === "w" || key === "f" || key === "x") {
+    if (key === 'r' || key === 'w' || key === 'f' || key === 'x') {
       e.preventDefault();
-      actions.apply(key.toUpperCase() as "R" | "W" | "F" | "X");
-    } else if (key === "u") {
+      actions.apply(key.toUpperCase() as 'R' | 'W' | 'F' | 'X');
+    } else if (key === 'u') {
       e.preventDefault();
       actions.undo();
-    } else if (key === "c") {
+    } else if (key === 'c') {
       e.preventDefault();
       actions.copy();
     }
   });
   useEffect(() => {
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
   const live = (
@@ -116,12 +116,12 @@ export default function App() {
       <PanelHeader
         // The run works from its own frozen plan, so it keeps going if the
         // cycle is gone; only the name is lost.
-        title={`${dry ? "Dry run · " : ""}${
-          cycleName ?? (cyclesLoading ? "Run" : "Run (cycle removed)")
+        title={`${dry ? 'Dry run · ' : ''}${
+          cycleName ?? (cyclesLoading ? 'Run' : 'Run (cycle removed)')
         }`}
         remaining={remainingText(run.plan, state)}
         frozen={
-          dry ? "Practice only. Nothing is saved." : frozenText(run.startedAt)
+          dry ? 'Practice only. Nothing is saved.' : frozenText(run.startedAt)
         }
         autoCopy={run.autoCopy}
         onAutoCopy={actions.setAutoCopy}
@@ -132,7 +132,7 @@ export default function App() {
       nextUp?.groupId != null
         ? {
             name:
-              run.plan.groups.find((g) => g.id === nextUp.groupId)?.name ?? "",
+              run.plan.groups.find((g) => g.id === nextUp.groupId)?.name ?? '',
             colorIndex: colors.get(nextUp.groupId) ?? 0,
           }
         : null;
@@ -165,14 +165,14 @@ export default function App() {
           <SummaryCard
             title={
               dry
-                ? "Dry run finished"
+                ? 'Dry run finished'
                 : state.finished
-                  ? "Run finished"
-                  : "Run ended"
+                  ? 'Run finished'
+                  : 'Run ended'
             }
             sections={summarySections(summary)}
             onDone={actions.end}
-            {...(dry ? { savedText: "Done." } : {})}
+            {...(dry ? { savedText: 'Done.' } : {})}
           />
         ) : null}
         <OutcomeButtons
