@@ -22,7 +22,6 @@
       "!.output",
       "!.claude",
       "!.wxt",
-      "!dist-demo",
       "!node_modules",
       "!pnpm-lock.yaml"
     ]

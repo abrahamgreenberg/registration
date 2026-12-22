@@ -1,11 +1,11 @@
-// Serves dist-demo/ on http://localhost:18080 for looking at the demo site
+// Serves .output/demo-site/ on http://localhost:18080 for looking at the demo site
 // without Docker:  pnpm demo:serve   (PORT=... to change it)
 
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 
-const ROOT = resolve('dist-demo');
+const ROOT = resolve('.output/demo-site');
 const PORT = Number(process.env.PORT ?? 18080);
 const TYPES = {
   '.html': 'text/html; charset=utf-8',

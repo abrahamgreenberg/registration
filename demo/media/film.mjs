@@ -5,7 +5,7 @@
 //   pnpm demo autocopy keyboard several clips
 //   pnpm demo all               everything
 //
-// Needs ffmpeg on PATH, or FFMPEG=/path/to/ffmpeg. Output goes to docs/demo/.
+// Needs ffmpeg on PATH, or FFMPEG=/path/to/ffmpeg. Output goes to docs/media/.
 //
 // Each clip copies the build, adds a "stage" page (a browser window with a fake
 // registration site and the real side panel beside it), gets the app into the
@@ -23,11 +23,11 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 
 const FFMPEG = process.env.FFMPEG ?? 'ffmpeg';
-const OUT = resolve('docs/demo');
+const OUT = resolve('docs/media');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ------------------------------------------------------------------ helpers
@@ -964,14 +964,14 @@ async function film(name, clip, work) {
   mkdirSync(framesDir);
   cpSync(resolve('.output/chrome-mv3'), ext, { recursive: true });
   for (const f of [
-    'stage.html',
-    'stage.js',
-    'registration.html',
-    'registration.js',
-    'store.html',
-    'store.js',
+    'demo/media/stage.html',
+    'demo/media/stage.js',
+    'demo/media/store.html',
+    'demo/media/store.js',
+    'demo/mock-registration/registration.html',
+    'demo/mock-registration/registration.js',
   ]) {
-    copyFileSync(resolve('scripts/demo', f), join(ext, f));
+    copyFileSync(resolve(f), join(ext, basename(f)));
   }
   // The same fonts the app uses, for the text around the real pages.
   const fonts = resolve('node_modules/@fontsource-variable');

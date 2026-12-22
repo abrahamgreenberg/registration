@@ -1,8 +1,8 @@
-// Assembles the public demo site into dist-demo/ from a finished `pnpm build`:
+// Assembles the public demo site into .output/demo-site/ from a finished `pnpm build`:
 // the extension's own files, a browser-API shim, the mock registration site and
 // the page around them. Pure static files; nothing here is a second app.
 //
-//   pnpm build && node scripts/demo/build-site.mjs
+//   pnpm build && node demo/site/build.mjs
 import {
   copyFileSync,
   cpSync,
@@ -15,7 +15,7 @@ import {
 import { join, resolve } from 'node:path';
 
 const EXT = resolve('.output/chrome-mv3');
-const OUT = resolve('dist-demo');
+const OUT = resolve('.output/demo-site');
 if (!existsSync(EXT)) {
   console.error('No build found. Run: pnpm build');
   process.exit(1);
@@ -45,7 +45,7 @@ writeFileSync(
   ),
 );
 
-const site = resolve('scripts/demo/site');
+const site = resolve('demo/site');
 for (const f of [
   'index.html',
   'site.css',
@@ -62,7 +62,10 @@ for (const f of [
 
 // The mock registration site, with the shortcuts wired in like everywhere
 // else, no Submit step and a tighter layout.
-const reg = readFileSync(resolve('scripts/demo/registration.html'), 'utf8');
+const reg = readFileSync(
+  resolve('demo/mock-registration/registration.html'),
+  'utf8',
+);
 writeFileSync(
   join(OUT, 'registration.html'),
   reg
@@ -80,7 +83,7 @@ writeFileSync(
     ),
 );
 copyFileSync(
-  resolve('scripts/demo/registration.js'),
+  resolve('demo/mock-registration/registration.js'),
   join(OUT, 'registration.js'),
 );
 

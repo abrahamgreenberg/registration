@@ -29,13 +29,13 @@ Another consideration in this extension is acceptable-use policies. Most schools
 
 ### Auto-copy
 
-![Auto-copy automatically coping the next CRN](docs/demo/autocopy.gif)
+![Auto-copy automatically coping the next CRN](docs/media/autocopy.gif)
 
 Auto-copy will automatically copy the next CRN to be registered once the user enters the decision from the previous course.
 
 ### Decision Tree
 
-![Demonstration of the decision tree and possible decisions that can be made](docs/demo/decisions.gif)
+![Demonstration of the decision tree and possible decisions that can be made](docs/media/decisions.gif)
 
 There is a simple list of 4 possible decisions after a course has been attempted to be registered:
 
@@ -46,7 +46,7 @@ There is a simple list of 4 possible decisions after a course has been attempted
 
 ### Rules
 
-![Demonstration of the rules that can be predetermined for a course](docs/demo/rules.gif)
+![Demonstration of the rules that can be predetermined for a course](docs/media/rules.gif)
 
 Courses can have various behaviours set before registration for example:
 
@@ -58,7 +58,7 @@ Courses can have various behaviours set before registration for example:
 
 ### Keyboard Shortcuts
 
-![Demonstration of shortcuts on the extension pane](docs/demo/keyboard.gif)
+![Demonstration of shortcuts on the extension pane](docs/media/keyboard.gif)
 
 Shortcuts can be used in order to quickly mark a class as registered/waitlisted/full:
 
@@ -68,19 +68,19 @@ Shortcuts can be used in order to quickly mark a class as registered/waitlisted/
 
 ### Global Shortcuts
 
-![Demonstration of global shortcuts](docs/demo/global-shortcuts.gif)
+![Demonstration of global shortcuts](docs/media/global-shortcuts.gif)
 
 Shortcuts can also be registered using chromes global extension shortcut registration. This means CRNs can be copied from anywhere in the chrome window.
 
 ### Dry Run
 
-![Demonstration of dry run feature](docs/demo/dryrun.gif)
+![Demonstration of dry run feature](docs/media/dryrun.gif)
 
 Users can run a dry run in order to practice scenarios for registration day and ensure they have all their rules setup correctly.
 
 ### Run Summary
 
-![Demonstration of run summary](docs/demo/summary.gif)
+![Demonstration of run summary](docs/media/summary.gif)
 
 Once a user has finished demonstrating for a cycle, the extension will display a summary of what actions a user needs to take including:
 
@@ -188,7 +188,7 @@ The options page and side panel never change a run themselves. They send typed m
 - **Data (`src/data`)**: storage repositories that check everything with Zod on read and write, plus schema migrations. The dry run is kept in session storage, so it never touches disk and is gone when the browser closes.
 - **Offscreen page**: Chrome's service workers cannot touch the clipboard, so the copy happens in a hidden document created on demand.
 
-The [demo site](https://registration.abrahamgreenberg.co.uk) runs this same build on a plain web page. `scripts/demo/site/shim.js` stands in for the `chrome` APIs (storage, messages, shortcuts, badge) and shares one state between the options page, the side panel and the mock registration site. nginx serves the result from a Docker image.
+The [demo site](https://registration.abrahamgreenberg.co.uk) runs this same build on a plain web page. `demo/site/shim.js` stands in for the `chrome` APIs (storage, messages, shortcuts, badge) and shares one state between the options page, the side panel and the mock registration site. nginx serves the result from a Docker image.
 
 ### Project Structure
 
@@ -204,13 +204,18 @@ src/
     sidepanel/     Side panel: the live run
     offscreen/     Hidden page used for clipboard writes
   ui/            Shared hooks, components and styles
+public/          Extension icons (copied into the build as is)
 scripts/
   bump-version.mjs  Sets the date version (YYYY.M.D.rev)
   make-icons.py     Generates the extension icons
-  demo/             Procedural demo videos and GIFs
-    site/           Demo site: chrome API shim, mock registration page, tutorial
-deploy/          nginx config for the demo site image
-docs/demo/       Generated README media
+demo/
+  mock-registration/  The made-up university registration page
+  media/              Films the README videos and GIFs from the real build
+  site/               Demo site: chrome API shim, tutorial, build and serve
+  deploy/             Dockerfile, nginx config and Swarm stack for the site
+docs/
+  media/         Generated README media
+  store/         Chrome Web Store images
 .github/workflows/
   ci.yml         Lint, typecheck, test and build on every PR
   release.yml    Upload to the Chrome Web Store and cut a GitHub release
