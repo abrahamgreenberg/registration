@@ -2,6 +2,7 @@
 
 # Registration Copilot
 
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/hjeaoaggianlncimnolmbppeplabhaha?logo=googlechrome&logoColor=white&label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/registration-copilot/hjeaoaggianlncimnolmbppeplabhaha)
 [![CI](https://github.com/abrahamgreenberg/registration/actions/workflows/ci.yml/badge.svg)](https://github.com/abrahamgreenberg/registration/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/github/license/abrahamgreenberg/registration)](LICENSE)
 [![Version](https://img.shields.io/github/package-json/version/abrahamgreenberg/registration)](package.json)
@@ -84,7 +85,7 @@ Once a user has finished demonstrating for a cycle, the extension will display a
 
 ### From the Chrome Web Store
 
-_WIP_
+[**Install Registration Copilot from the Chrome Web Store**](https://chromewebstore.google.com/detail/registration-copilot/hjeaoaggianlncimnolmbppeplabhaha)
 
 ### From Source
 

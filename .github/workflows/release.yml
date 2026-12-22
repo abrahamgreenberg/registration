@@ -1,0 +1,77 @@
+name: Release
+
+# Manual only. Bump the version first (pnpm version:bump), merge to main, then
+# run this from the Actions tab. It uploads to the Chrome Web Store and then
+# creates a GitHub release with the extension zip attached.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Submit the upload for Chrome Web Store review (untick to only upload a draft)
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    # Only the repo owner may run this, even if others get write access.
+    if: github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    # Secrets live in this environment, which needs your approval to run.
+    environment: chrome-store
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm compile
+      - run: pnpm test
+
+      - name: Read version
+        id: version
+        run: echo "value=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Fail if this version is already released
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "::error::v$VERSION already exists. Run 'pnpm version:bump' and merge first."
+            exit 1
+          fi
+
+      - name: Build zip
+        run: pnpm zip
+
+      - name: Upload to Chrome Web Store
+        env:
+          EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+          ZIP: .output/registration-copilot-${{ steps.version.outputs.value }}-chrome.zip
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          flags=""
+          if [ "$PUBLISH" = "true" ]; then flags="--auto-publish"; fi
+          npx --yes chrome-webstore-upload-cli@4 upload --source "$ZIP" $flags
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          gh release create "v$VERSION" \
+            ".output/registration-copilot-$VERSION-chrome.zip" \
+            --title "v$VERSION" \
+            --generate-notes \
+            --target "$GITHUB_SHA"

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import { attemptLabel } from '../../core/describe';
 import { groupColorIndexes } from '../../core/plan';
+import { ProjectLinks } from '../../ui/components/ProjectLinks';
 import { useCycles } from '../../ui/hooks/useCycles';
 import { useRun } from '../../ui/hooks/useRun';
 import { useRunActions } from '../../ui/hooks/useRunActions';
@@ -31,7 +32,10 @@ function Message({ children }: { children: string }) {
 function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className="run-panel min-h-screen bg-[var(--run-bg)] text-[var(--run-text)]">
-      <main className="mx-auto flex w-full min-w-[320px] max-w-[380px] flex-col gap-4 p-4">
+      <main className="mx-auto flex min-h-screen w-full min-w-[320px] max-w-[380px] flex-col gap-4 p-4">
+        <footer className="mt-auto flex justify-center border-t border-[var(--run-line)] pt-3">
+          <ProjectLinks />
+        </footer>
         {children}
       </main>
     </div>

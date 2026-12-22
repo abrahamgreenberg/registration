@@ -1,4 +1,5 @@
 import { ClipboardList, LayoutList, Settings } from 'lucide-react';
+import { ProjectLinks } from '../../ui/components/ProjectLinks';
 import { useHashRoute } from '../../ui/hooks/useHashRoute';
 import { RING } from './components/styles';
 import { CycleEditorScreen } from './screens/CycleEditorScreen';
@@ -55,6 +56,7 @@ export default function App() {
               Settings
             </NavLink>
           </nav>
+          <ProjectLinks />
         </div>
       </header>
       {route.name === 'settings' ? (
