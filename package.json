@@ -1,6 +1,6 @@
 {
   "name": "registration-copilot",
-  "version": "2026.12.1.1",
+  "version": "2026.12.21.1",
   "private": true,
   "description": "Plan your course registration cycles: ranked lists of CRNs per registration window.",
   "type": "module",
