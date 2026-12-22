@@ -15,6 +15,7 @@
     "postinstall": "wxt prepare",
     "test": "vitest run",
     "check": "biome check && pnpm typecheck:core",
+    "format": "biome check --write",
     "typecheck:core": "tsc -p src/core --noEmit"
   },
   "dependencies": {
