@@ -166,7 +166,7 @@ export function AttemptTable({
   const groupChoices = groupSummary(plan);
 
   return (
-    <div>
+    <div data-tour="courses">
       <div className="mb-2 flex items-center gap-2 text-xs text-[var(--run-muted)]">
         <span>
           Rules on each row: <strong>R</strong> registered, <strong>W</strong>{' '}

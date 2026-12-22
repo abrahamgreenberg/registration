@@ -99,6 +99,7 @@ export function QuickAdd({
       }}
       noValidate
       aria-label="Add a course"
+      data-tour="quick-add"
       className="mb-4 rounded-xl border border-[var(--run-line)] bg-[var(--run-card)] p-4"
     >
       <div className="grid items-start gap-3 sm:grid-cols-[7rem_9rem_minmax(0,1fr)_auto]">

@@ -1,8 +1,10 @@
 import { useEffect, useEffectEvent } from 'react';
 import { attemptLabel } from '../../core/describe';
+import { finishRunTips } from '../../core/onboarding';
 import { groupColorIndexes } from '../../core/plan';
 import { ProjectLinks } from '../../ui/components/ProjectLinks';
 import { useCycles } from '../../ui/hooks/useCycles';
+import { useOnboarding } from '../../ui/hooks/useOnboarding';
 import { useRun } from '../../ui/hooks/useRun';
 import { useRunActions } from '../../ui/hooks/useRunActions';
 import { useRunStatus } from '../../ui/hooks/useRunStatus';
@@ -19,6 +21,7 @@ import { NextUpCard } from './components/NextUpCard';
 import { OutcomeButtons } from './components/OutcomeButtons';
 import { PanelHeader } from './components/PanelHeader';
 import { Queue } from './components/Queue';
+import { RunTips } from './components/RunTips';
 import { SummaryCard } from './components/SummaryCard';
 
 function Message({ children }: { children: string }) {
@@ -51,6 +54,8 @@ export default function App() {
   const { data: cycles, loading: cyclesLoading } = useCycles();
   const actions = useRunActions({ run, state, nextUp, dry });
   const cycleName = cycles.find((c) => c.id === run?.cycleId)?.name;
+  // First run after a fresh install only; see core/onboarding.
+  const { onboarding, update: updateOnboarding } = useOnboarding();
 
   // R, W, F, X, U and C, only with no modifier held, so they never clash with
   // browser shortcuts. Each does exactly what its button does.
@@ -152,6 +157,9 @@ export default function App() {
           >
             {actions.notice}
           </p>
+        )}
+        {onboarding?.runTips === 'pending' && nextUp && !over && (
+          <RunTips onDone={() => updateOnboarding(finishRunTips)} />
         )}
         {nextUp && !over ? (
           <NextUpCard

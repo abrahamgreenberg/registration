@@ -1,13 +1,16 @@
-import { ArrowLeft, Keyboard, Upload } from 'lucide-react';
+import { ArrowLeft, Compass, Keyboard, Upload } from 'lucide-react';
 import { useState } from 'react';
 import {
   MAX_BACKUP_BYTES,
   type ParseResult,
   parseBackup,
 } from '../../../core/backup';
+import { startOnboarding } from '../../../data/onboardingRepo';
 import { ShortcutsList } from '../../../ui/components/ShortcutsList';
+import { navigate } from '../../../ui/hooks/useHashRoute';
 import { BackupPanel } from '../components/BackupPanel';
 import { ImportPreview } from '../components/ImportPreview';
+import { BTN } from '../components/styles';
 
 const RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--run-accent)]';
@@ -32,6 +35,52 @@ function Shortcuts() {
         These work from any tab on registration day. On a Mac, Alt is Option.
       </p>
       <ShortcutsList />
+    </section>
+  );
+}
+
+function Tour() {
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <section
+      aria-labelledby="tour-heading"
+      className="rounded-xl border border-[var(--run-line)] bg-[var(--run-card)] p-4"
+    >
+      <h2
+        id="tour-heading"
+        className="m-0 flex items-center gap-2 text-lg font-semibold"
+      >
+        <Compass
+          aria-hidden="true"
+          className="h-5 w-5 text-[var(--run-accent)]"
+        />
+        Tour
+      </h2>
+      <p className="mb-3 mt-1 text-sm text-[var(--run-muted)]">
+        The walkthrough from your first install, and the tips the side panel
+        shows on your next run.
+      </p>
+      <button
+        type="button"
+        className={BTN}
+        onClick={() => {
+          setError(null);
+          startOnboarding().then(
+            () => navigate('/'),
+            (e: unknown) =>
+              setError(
+                `Couldn't start the tour: ${e instanceof Error ? e.message : String(e)}`,
+              ),
+          );
+        }}
+      >
+        Replay the tour
+      </button>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-[var(--run-alert)]">
+          {error}
+        </p>
+      )}
     </section>
   );
 }
@@ -125,6 +174,7 @@ export function SettingsScreen() {
         </section>
 
         <Shortcuts />
+        <Tour />
       </div>
     </main>
   );

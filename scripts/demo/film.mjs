@@ -44,7 +44,42 @@ function launch(profile, ext) {
 async function extensionId(ctx) {
   let [sw] = ctx.serviceWorkers();
   sw ??= await ctx.waitForEvent('serviceworker');
+  await skipOnboarding(ctx);
   return new URL(sw.url()).host;
+}
+
+/**
+ * A fresh profile is a real install, so the extension starts its first-run
+ * tour and opens the planner for it. The films show a returning user: mark the
+ * tour done and close that tab before anything is filmed.
+ */
+async function skipOnboarding(ctx) {
+  const read = () =>
+    ctx
+      .serviceWorkers()[0]
+      .evaluate(() =>
+        chrome.storage.local.get('onboarding').then((r) => r.onboarding),
+      );
+  let record = await read();
+  for (let i = 0; i < 30 && !record; i++) {
+    await sleep(100);
+    record = await read();
+  }
+  if (record?.tour === 'pending') {
+    // The record is written before the tab opens; give the tab a moment.
+    for (let i = 0; i < 30; i++) {
+      if (ctx.pages().some((p) => p.url().includes('/options.html'))) break;
+      await sleep(100);
+    }
+  }
+  await ctx.serviceWorkers()[0].evaluate(() =>
+    chrome.storage.local.set({
+      onboarding: { tour: 'done', step: 0, runTips: 'done' },
+    }),
+  );
+  for (const p of ctx.pages()) {
+    if (p.url().includes('/options.html')) await p.close();
+  }
 }
 
 /** Unfilmed: a cycle of sample courses with its checklist complete. */

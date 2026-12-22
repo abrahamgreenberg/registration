@@ -2,6 +2,7 @@ import { ClipboardList, LayoutList, Settings } from 'lucide-react';
 import { ProjectLinks } from '../../ui/components/ProjectLinks';
 import { useHashRoute } from '../../ui/hooks/useHashRoute';
 import { RING } from './components/styles';
+import { Tour } from './components/Tour';
 import { CycleEditorScreen } from './screens/CycleEditorScreen';
 import { CyclesScreen } from './screens/CyclesScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
@@ -66,6 +67,7 @@ export default function App() {
       ) : (
         <CyclesScreen navigate={navigate} />
       )}
+      <Tour route={route} navigate={navigate} />
     </div>
   );
 }
