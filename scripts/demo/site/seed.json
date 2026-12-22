@@ -1,0 +1,156 @@
+{
+  "cycle:6ddb8488-81b3-4cf0-9b1a-b2552a6ce2f3": {
+    "checklist": {
+      "coursesAdded": true,
+      "dryRunFingerprint": "d6f3006b",
+      "remindersSet": true
+    },
+    "createdAt": 1797964280249,
+    "id": "6ddb8488-81b3-4cf0-9b1a-b2552a6ce2f3",
+    "kind": "priority",
+    "name": "Fall 2026 priority registration",
+    "opensAt": "2026-12-23T18:31:20.238Z",
+    "timeZone": "America/New_York",
+    "updatedAt": 1797964286322
+  },
+  "index": {
+    "cycleIds": ["6ddb8488-81b3-4cf0-9b1a-b2552a6ce2f3"]
+  },
+  "meta": {
+    "schemaVersion": 1
+  },
+  "plan:6ddb8488-81b3-4cf0-9b1a-b2552a6ce2f3": {
+    "attempts": [
+      {
+        "code": "CS 101",
+        "crn": "21001",
+        "groupId": null,
+        "id": "e6f04d20-b973-48d7-9213-c726a51c29db",
+        "note": "",
+        "onFull": "retryOnce",
+        "onRegistered": {
+          "alsoRetire": []
+        },
+        "onWaitlisted": "keep",
+        "title": "Intro to Programming"
+      },
+      {
+        "code": "MATH 201",
+        "crn": "21002",
+        "groupId": null,
+        "id": "1438fc00-aa37-4840-8c02-33e8a338e79b",
+        "note": "",
+        "onFull": "next",
+        "onRegistered": {
+          "alsoRetire": []
+        },
+        "onWaitlisted": "secure",
+        "title": "Calculus II"
+      },
+      {
+        "code": "ENG 110",
+        "crn": "21003",
+        "groupId": "0efd6dfc-4006-4452-8802-285c9f09924a",
+        "id": "ef65f7f9-216d-4038-b35e-21962fe7740e",
+        "note": "",
+        "onFull": "next",
+        "onRegistered": {
+          "alsoRetire": []
+        },
+        "onWaitlisted": "keep",
+        "title": "Academic Writing"
+      },
+      {
+        "code": "HIST 105",
+        "crn": "21004",
+        "groupId": "0efd6dfc-4006-4452-8802-285c9f09924a",
+        "id": "ed2d961a-a74d-4f79-9332-eb5f3812551c",
+        "note": "",
+        "onFull": "next",
+        "onRegistered": {
+          "alsoRetire": []
+        },
+        "onWaitlisted": "keep",
+        "title": "World History"
+      },
+      {
+        "code": "PHIL 120",
+        "crn": "21005",
+        "groupId": "0efd6dfc-4006-4452-8802-285c9f09924a",
+        "id": "ab86f8e9-fd01-43a7-bec0-2a412d2f2930",
+        "note": "",
+        "onFull": "next",
+        "onRegistered": {
+          "alsoRetire": []
+        },
+        "onWaitlisted": "secure",
+        "title": "Ethics"
+      },
+      {
+        "code": "PHYS 120",
+        "crn": "21006",
+        "groupId": "6d5dbbfe-864d-485c-8464-f5869a7dac4b",
+        "id": "c53c0f46-6aa0-444b-a815-0f60ec687490",
+        "note": "",
+        "onFull": "next",
+        "onRegistered": {
+          "alsoRetire": ["887cd742-2b07-4f72-b174-4cb85102b758"]
+        },
+        "onWaitlisted": "keep",
+        "title": "Mechanics (MWF)"
+      },
+      {
+        "code": "PHYS 120",
+        "crn": "21007",
+        "groupId": "6d5dbbfe-864d-485c-8464-f5869a7dac4b",
+        "id": "6838a3f0-0af0-4776-ae2f-b81f3d3b9594",
+        "note": "",
+        "onFull": "next",
+        "onRegistered": {
+          "alsoRetire": []
+        },
+        "onWaitlisted": "keep",
+        "title": "Mechanics (TTh)"
+      },
+      {
+        "code": "CHEM 101",
+        "crn": "21008",
+        "groupId": null,
+        "id": "887cd742-2b07-4f72-b174-4cb85102b758",
+        "note": "",
+        "onFull": "next",
+        "onRegistered": {
+          "alsoRetire": []
+        },
+        "onWaitlisted": "keep",
+        "title": "General Chemistry"
+      },
+      {
+        "code": "CS 210",
+        "crn": "21009",
+        "groupId": null,
+        "id": "a6a4a8c3-9e9d-4da5-980e-9915d4d4b9fb",
+        "note": "Needs CS 101 first",
+        "onFull": "next",
+        "onRegistered": {
+          "alsoRetire": []
+        },
+        "onWaitlisted": "keep",
+        "title": "Data Structures"
+      }
+    ],
+    "cycleId": "6ddb8488-81b3-4cf0-9b1a-b2552a6ce2f3",
+    "groups": [
+      {
+        "id": "0efd6dfc-4006-4452-8802-285c9f09924a",
+        "name": "Gen Ed",
+        "need": 2
+      },
+      {
+        "id": "6d5dbbfe-864d-485c-8464-f5869a7dac4b",
+        "name": "Science",
+        "need": 1
+      }
+    ]
+  }
+}

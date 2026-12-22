@@ -33,9 +33,9 @@ function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className="run-panel min-h-screen bg-[var(--run-bg)] text-[var(--run-text)]">
       <main className="mx-auto flex min-h-screen w-full min-w-[320px] max-w-[380px] flex-col gap-4 p-4">
-        <footer className="mt-auto flex justify-center border-t border-[var(--run-line)] pt-3">
+        <header className="flex justify-center border-b border-[var(--run-line)] pb-3">
           <ProjectLinks />
-        </footer>
+        </header>
         {children}
       </main>
     </div>

@@ -1,0 +1,46 @@
+/* The demo has no real "submit": entries are checked as soon as they are typed.
+   Also tighter, to leave room for the extension. */
+#submit,
+.sub {
+  display: none;
+}
+header {
+  padding: 6px 28px;
+}
+.crest {
+  width: 34px;
+  height: 34px;
+  font-size: 17px;
+}
+header h1 {
+  font-size: 19px;
+}
+header small {
+  font-size: 12px;
+}
+nav {
+  padding: 6px 28px;
+}
+nav b {
+  padding-bottom: 5px;
+}
+main {
+  padding: 10px 28px;
+}
+h2 {
+  font-size: 19px;
+  margin-bottom: 6px;
+}
+.open {
+  margin-bottom: 8px;
+}
+th {
+  padding: 5px 14px;
+}
+td {
+  height: 33px;
+  padding: 2px 14px;
+}
+input {
+  padding: 3px 10px;
+}

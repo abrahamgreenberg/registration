@@ -1,0 +1,35 @@
+# registration: the public demo site (the extension running in a web page).
+# Portainer -> Stacks -> Add stack; env var REGISTRATION_TAG (defaults to latest).
+# Registry must be added in Portainer -> Registries (user: deployer).
+# CLI: docker stack deploy --with-registry-auth -c stack.yml registration
+services:
+  web:
+    image: registry.abrahamgreenberg.co.uk/apps/registration:${REGISTRATION_TAG:-latest}
+    networks:
+      - proxy-network
+    deploy:
+      mode: replicated
+      replicas: 1
+      resources:
+        limits:
+          memory: 64M
+      restart_policy:
+        condition: on-failure
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+      rollback_config:
+        order: stop-first
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.registration.rule=Host(`registration.abrahamgreenberg.co.uk`)"
+        - "traefik.http.routers.registration.entrypoints=websecure"
+        - "traefik.http.routers.registration.tls=true"
+        - "traefik.http.routers.registration.tls.certresolver=letsencrypt"
+        - "traefik.http.routers.registration.middlewares=crowdsec-bouncer@swarm"
+        - "traefik.http.services.registration.loadbalancer.server.port=8080"
+
+networks:
+  proxy-network:
+    external: true
