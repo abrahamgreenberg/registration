@@ -13,6 +13,12 @@
 
 _A registration decision tree built into an easy-to-use chrome extension that enables students to register for competitive classes when it comes to registration day._
 
+## Links
+
+- [Demo Site](https://registration.abrahamgreenberg.co.uk) - a mock university registration page with a walkthrough on how to use the extension
+
+- [Chrome download](https://chromewebstore.google.com/detail/registration-copilot/hjeaoaggianlncimnolmbppeplabhaha) - Download the extension on the chrome store
+
 ## Why It Exists
 
 Registration at colleges for good/popular classes can often fill up in a matter of seconds. This extension aims to provide students with a structured, fast and easy way to prepare themselves for registration day building up a schedule they want in an elegant solution.
@@ -121,6 +127,27 @@ The permission needs 4 built-in chrome permissions:
 | `clipboardWrite` | Copies the next CRN so it can be pasted into the registration form.                                 |
 | `offscreen`      | Chrome does not let a service worker write to the clipboard, so a hidden page does the copy for it. |
 
+## Development
+
+This project was largely developed with UX in mind. In early stages of the project and early mock implementations there was a lot of complexity added by creating unneccessary views such as a decision tree preview in the form of nodes and spans. This functionality was cut as the added complexity did not have any immediate benefit to the functionality of the program.
+
+### Demo Site
+
+- `pnpm demo:site` - Build the demo site. This builds and integrates the existing side panel code using `shim` to replace the chrome APIS.
+
+### Procedural Demo Media (requires FFMPEG)
+
+- `pnpm demo` - Procedurally generate demo videos/gifs proceduraly with playwright. This allows the demo videos to easily be updated with any future functionality/UI changes.
+
+### Scripts
+
+- `pnpm version:bump` - Bump the global version stored in package.json. This package uses a date version format i.e `yyyy.m.d.REV`, e.g.`2026.11.30.2`
+- `python3 make-icons.py` - Procedurally generate icons for the extension in various sizes.
+
+### Testing
+
+- `pnpm test` - This project defines a number of unit tests with vitest.
+
 ## How It's Built
 
 ### Tech Stack
@@ -136,24 +163,32 @@ The permission needs 4 built-in chrome permissions:
 
 ### Architecture
 
-The extension has three parts that share one set of pure logic:
+The options page and side panel never change a run themselves. They send typed messages to the service worker, which owns the run and is the only thing that writes it. Every page re-reads storage when it changes, so the panel, the options page and the toolbar badge stay in sync.
 
 ```
- Options page ──┐                               ┌── chrome.storage.local
- (plan courses) │   typed messages   ┌────────┐ │   (cycles, plans, run)
-                ├──────────────────▶ │Service │ ├── chrome.storage.session
- Side panel  ───┘                    │ worker │ │   (dry runs)
- (run it)                            └───┬────┘ └── Offscreen page
-                                         │              (clipboard)
- Global shortcuts ───────────────────────┘
-                       src/core: pure decision engine
+ Options page ──── cycles & plans ───────────────┐
+ (plan courses) ─┐                                ▼
+                 │ run actions        ┌────────────────────────┐
+ Side panel ─────┤                    │ chrome.storage.local   │
+ (run it)        │                    │   cycles, plans, run   │
+                 │                    │ chrome.storage.session │
+ Global ─────────┤                    │   dry run              │
+ shortcuts       ▼                    └───────────▲────────────┘
+         ┌────────────────┐   writes run          │      │ storage.onChanged
+         │ Service worker │───────────────────────┘      ▼
+         │  (one lock)    │──▶ toolbar badge        pages re-render
+         └────────────────┘──▶ offscreen page (clipboard)
+
+        src/core: pure decision engine, used by every part
 ```
 
-- **Core (`src/core`)**: the decision engine, rules, groups and run summary. It has no browser APIs, so it runs and is tested in plain Node.
-- **Service worker (`src/background`)**: owns the run. The side panel and the global shortcuts both go through the same handlers, so every route marks a course the same way. A lock stops two rapid shortcuts from overwriting each other.
-- **UI (`src/entrypoints`)**: the options page, where you plan, and the side panel, where you run. Both read the run through hooks and send changes as typed messages.
-- **Data (`src/data`)**: storage repositories that validate everything with Zod when it is read or written.
+- **Core (`src/core`)**: the decision engine, rules, groups, run state, backup format and run summary. It has no browser APIs, so it runs and is tested in plain Node.
+- **Service worker (`src/background`)**: owns the run. Panel buttons and global shortcuts call the same handlers, so a course is marked the same way whichever route you use. A lock stops two quick shortcuts from overwriting each other. It also keeps the toolbar badge up to date and flashes it when a shortcut lands, fails to copy, or has no run to act on.
+- **UI (`src/entrypoints`, `src/ui`)**: the options page, where you plan, and the side panel, where you run. Hooks read storage and reload on `storage.onChanged`. Plan edits are saved straight to storage; run actions go to the service worker as messages.
+- **Data (`src/data`)**: storage repositories that check everything with Zod on read and write, plus schema migrations. The dry run is kept in session storage, so it never touches disk and is gone when the browser closes.
 - **Offscreen page**: Chrome's service workers cannot touch the clipboard, so the copy happens in a hidden document created on demand.
+
+The [demo site](https://registration.abrahamgreenberg.co.uk) runs this same build on a plain web page. `scripts/demo/site/shim.js` stands in for the `chrome` APIs (storage, messages, shortcuts, badge) and shares one state between the options page, the side panel and the mock registration site. nginx serves the result from a Docker image.
 
 ### Project Structure
 
@@ -171,27 +206,16 @@ src/
   ui/            Shared hooks, components and styles
 scripts/
   bump-version.mjs  Sets the date version (YYYY.M.D.rev)
+  make-icons.py     Generates the extension icons
   demo/             Procedural demo videos and GIFs
+    site/           Demo site: chrome API shim, mock registration page, tutorial
+deploy/          nginx config for the demo site image
 docs/demo/       Generated README media
-.github/workflows/ci.yml  Lint, typecheck, test and build on every PR
+.github/workflows/
+  ci.yml         Lint, typecheck, test and build on every PR
+  release.yml    Upload to the Chrome Web Store and cut a GitHub release
+  demo.yml       Build and push the demo site image
 ```
-
-## Development
-
-This project was largely developed with UX in mind. In early stages of the project and early mock implementations there was a lot of complexity added by creating unneccessary views such as a decision tree preview in the form of nodes and spans. This functionality was cut as the added complexity did not have any immediate benefit to the functionality of the program.
-
-### Scripts
-
-- `pnpm version:bump` - Bump the global version stored in package.json. This package uses a date version format i.e `yyyy.m.d.REV`, e.g.`2026.11.30.2`
-- `python3 make-icons.py` - Procedurally generate icons for the extension in various sizes.
-
-### Testing
-
-- `pnpm test` - This project defines a number of unit tests with vitest.
-
-### Regenerating the Demo Media (requires FFMPEG)
-
-- `pnpm demo` - Generate demo videos/gifs proceduraly with playwright. This allows the demo videos to easily be updated with any future functionality/UI changes.
 
 ## License
 
