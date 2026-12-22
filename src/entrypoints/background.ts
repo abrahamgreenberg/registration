@@ -1,6 +1,8 @@
 import { createCommandHandler } from '../background/commands';
 import { badgeEffects } from '../background/effects';
 import { createHandlers } from '../background/handlers';
+import { onInstalled } from '../background/onboarding';
+import { startOnboarding } from '../data/onboardingRepo';
 import { onMessage } from '../messaging/protocol';
 
 export default defineBackground(() => {
@@ -34,6 +36,14 @@ export default defineBackground(() => {
       .refresh()
       .catch((e) => console.warn('Badge refresh failed', e));
   browser.runtime.onInstalled.addListener(refresh);
+
+  // A fresh install opens the planner with its first-run tour.
+  browser.runtime.onInstalled.addListener((details) => {
+    onInstalled(details, {
+      start: startOnboarding,
+      openOptions: () => browser.runtime.openOptionsPage(),
+    }).catch((e) => console.warn('Starting the tour failed', e));
+  });
   browser.runtime.onStartup.addListener(refresh);
   refresh();
 });

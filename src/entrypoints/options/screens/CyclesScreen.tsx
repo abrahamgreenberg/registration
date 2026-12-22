@@ -3,14 +3,9 @@ import { useState } from 'react';
 import { cycleStatus } from '../../../core/cycleStatus';
 import { needsBackup } from '../../../core/format';
 import { emptyPlan } from '../../../core/plan';
-import { samplePlan } from '../../../core/sample';
 import type { Cycle } from '../../../core/schema';
-import {
-  createCycle,
-  deleteCycle,
-  duplicateCycle,
-  savePlan,
-} from '../../../data/repo';
+import { deleteCycle, duplicateCycle } from '../../../data/repo';
+import { createSampleCycle } from '../../../data/sampleCycle';
 import { useBackupMeta } from '../../../ui/hooks/useBackupMeta';
 import { useCycles } from '../../../ui/hooks/useCycles';
 import { usePlans } from '../../../ui/hooks/usePlans';
@@ -53,13 +48,7 @@ export function CyclesScreen({
         hour: '2-digit',
         minute: '2-digit',
       });
-      const cycle = await createCycle({
-        name: `Sample cycle ${time}`,
-        kind: 'priority',
-        opensAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      });
-      await savePlan(samplePlan(cycle.id));
+      await createSampleCycle(`Sample cycle ${time}`);
     } catch (e) {
       setSampleError(
         `Couldn't add sample data: ${e instanceof Error ? e.message : String(e)}`,
@@ -97,6 +86,7 @@ export function CyclesScreen({
             type="button"
             onClick={() => setCreating(true)}
             title="Add a registration cycle"
+            data-tour="new-cycle"
             disabled={creating}
             className={BTN_PRIMARY}
           >

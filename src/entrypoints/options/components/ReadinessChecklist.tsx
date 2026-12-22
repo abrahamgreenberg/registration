@@ -84,7 +84,11 @@ export function ReadinessChecklist({ cycle, plan, onTick, onDryRun }: Props) {
   };
 
   return (
-    <section aria-label="Ready for registration day" className={`${CARD} p-4`}>
+    <section
+      aria-label="Ready for registration day"
+      data-tour="checklist"
+      className={`${CARD} p-4`}
+    >
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <ListChecks
           aria-hidden="true"
@@ -154,6 +158,7 @@ export function ReadinessChecklist({ cycle, plan, onTick, onDryRun }: Props) {
               <button
                 type="button"
                 onClick={launch}
+                data-tour="dry-run"
                 disabled={launching || plan.attempts.length === 0}
                 title={
                   plan.attempts.length === 0

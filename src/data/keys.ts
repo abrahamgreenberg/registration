@@ -13,6 +13,8 @@ export const currentRunKey = () => 'currentRun';
 /** When each cycle's run was last started: { [cycleId]: timestamp }. */
 export const lastRanKey = () => 'lastRan';
 export const backupMetaKey = () => 'backupMeta';
+/** The first-run walkthrough's progress. Missing means never show it. */
+export const onboardingKey = () => 'onboarding';
 /**
  * The dry run (a practice run). Lives in session storage only, so it is never
  * saved to disk and is gone when the browser closes.
