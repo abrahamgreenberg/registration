@@ -1,0 +1,114 @@
+/* Demo only: the side panel's links to the code and the Chrome Web Store, made
+   to stand out as a glassy bar. The extension itself keeps its plain icons.
+   Tailwind's utilities sit in a cascade layer, so these unlayered rules win.
+   Only the first header: the panel's title bar is a <header> too. */
+.run-panel main > header:first-child {
+  position: relative;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      130% 160% at 0% 0%,
+      rgba(99, 102, 241, 0.32),
+      transparent 55%
+    ),
+    radial-gradient(
+      130% 160% at 100% 100%,
+      rgba(236, 72, 153, 0.24),
+      transparent 55%
+    ),
+    rgba(255, 255, 255, 0.035);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 10px 28px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(14px);
+}
+.run-panel main > header:first-child > div {
+  width: 100%;
+  gap: 8px;
+}
+.run-panel main > header:first-child a {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  width: auto;
+  height: 38px;
+  gap: 8px;
+  border-radius: 10px;
+  font:
+    600 13px Inter,
+    system-ui,
+    sans-serif;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14),
+    rgba(255, 255, 255, 0.03)
+  );
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.run-panel main > header:first-child a:hover {
+  color: #fff;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.2),
+    rgba(255, 255, 255, 0.06)
+  );
+  transform: translateY(-1px);
+}
+.run-panel main > header:first-child a::after {
+  content: "GitHub";
+}
+
+/* The store link is the call to action: a bright gradient with a slow shine. */
+.run-panel main > header:first-child a[href*="chromewebstore"] {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6 55%, #ec4899);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 6px 20px rgba(139, 92, 246, 0.45);
+}
+.run-panel main > header:first-child a[href*="chromewebstore"]:hover {
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6 55%, #ec4899);
+  filter: brightness(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 8px 26px rgba(139, 92, 246, 0.6);
+}
+.run-panel main > header:first-child a[href*="chromewebstore"]::after {
+  content: "Add to Chrome";
+}
+.run-panel main > header:first-child a[href*="chromewebstore"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  animation: demo-shine 4s ease-in-out 1s infinite;
+  pointer-events: none;
+}
+@keyframes demo-shine {
+  35%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .run-panel main > header:first-child a[href*="chromewebstore"]::before {
+    animation: none;
+  }
+  .run-panel main > header:first-child a {
+    transition: none;
+  }
+}

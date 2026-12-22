@@ -1,0 +1,399 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+body {
+  font-family: Inter, system-ui, sans-serif;
+  background: #0f172a;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+main {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 6px 0;
+  display: flex;
+}
+#win {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+#tabs {
+  background: #dfe1e5;
+  display: flex;
+  align-items: flex-end;
+  padding: 5px 8px 0;
+  gap: 3px;
+}
+.tab {
+  font:
+    12.5px Inter,
+    system-ui,
+    sans-serif;
+  color: #5f6368;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  height: 30px;
+  line-height: 30px;
+  max-width: 280px;
+  padding: 0 14px;
+  border-radius: 8px 8px 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+.tab.active {
+  background: #fff;
+  color: #202124;
+}
+.tab:focus-visible,
+#ext:focus-visible,
+#close:focus-visible,
+footer a:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+#ext {
+  position: relative;
+  margin: 0 2px 3px auto;
+  width: 28px;
+  height: 26px;
+  border-radius: 6px;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+#ext:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+#badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 8px;
+  font:
+    700 10px / 15px Inter,
+    sans-serif;
+  color: #fff;
+  text-align: center;
+  background: #444;
+}
+#body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+#views {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+}
+#views iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+  visibility: hidden;
+}
+#views iframe.on {
+  visibility: visible;
+}
+#panel {
+  position: relative;
+  width: 0;
+  overflow: hidden;
+  background: #fff;
+  border-left: 0 solid #dadce0;
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#panel.open {
+  width: 400px;
+  border-left-width: 1px;
+}
+#panel iframe {
+  width: 400px;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+#close {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #8a8f99;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+#close:hover {
+  background: rgba(128, 128, 128, 0.25);
+}
+/* The welcome dialog: the same glass and gradient as the panel's links. */
+#welcome {
+  width: min(420px, calc(100vw - 32px));
+  padding: 26px 26px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  color: #f2f1ed;
+  background:
+    radial-gradient(
+      120% 90% at 0% 0%,
+      rgba(99, 102, 241, 0.35),
+      transparent 60%
+    ),
+    radial-gradient(
+      120% 90% at 100% 100%,
+      rgba(236, 72, 153, 0.25),
+      transparent 60%
+    ),
+    rgba(22, 24, 32, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 24px 60px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(16px);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+#welcome[open] {
+  animation: welcome-in 0.25s ease-out;
+}
+#welcome::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(3px);
+}
+#welcome img {
+  display: block;
+  border-radius: 12px;
+}
+#welcome h1 {
+  margin: 14px 0 6px;
+  font-size: 21px;
+  line-height: 1.25;
+}
+#welcome p {
+  margin: 0;
+  color: #cfd2dc;
+}
+#welcome ol {
+  margin: 12px 0;
+  padding-left: 22px;
+}
+#welcome li {
+  margin: 4px 0;
+}
+#welcome li::marker {
+  color: #a78bfa;
+  font-weight: 700;
+}
+#welcome .small {
+  font-size: 12.5px;
+  color: #a9abb5;
+}
+#welcome button {
+  width: 100%;
+  margin-top: 18px;
+  height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 11px;
+  font:
+    600 15px Inter,
+    system-ui,
+    sans-serif;
+  color: #fff;
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6 55%, #ec4899);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 6px 20px rgba(139, 92, 246, 0.45);
+  cursor: pointer;
+}
+#welcome button:hover {
+  filter: brightness(1.1);
+}
+#welcome button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+@keyframes welcome-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+/* The tutorial's speech bubble. It never takes clicks meant for its target. */
+#coach {
+  --bg: #1e293b;
+  --edge: #f59e0b;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 10;
+  max-width: 260px;
+  pointer-events: none;
+  transition: transform 0.18s ease-out;
+}
+#coach[hidden] {
+  display: none;
+}
+#coach.warn {
+  --bg: #7c2d12;
+}
+#coach .card {
+  background: var(--bg);
+  color: #f8fafc;
+  border: 2px solid var(--edge);
+  border-radius: 12px;
+  padding: 10px 13px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.35);
+  animation: coach-in 0.2s ease-out;
+}
+#coach p {
+  margin: 0;
+}
+#coach .title {
+  font-weight: 700;
+  font-size: 14.5px;
+}
+#coach .body {
+  margin-top: 3px;
+}
+#coach .tip {
+  margin-top: 5px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+#coach kbd {
+  font:
+    600 11.5px "JetBrains Mono",
+    ui-monospace,
+    monospace;
+  color: #0f172a;
+  background: #f8fafc;
+  border-radius: 4px;
+  border-bottom: 2px solid #94a3b8;
+  padding: 0 4px;
+}
+#coach button {
+  pointer-events: auto;
+  margin-top: 9px;
+  font:
+    600 13px Inter,
+    system-ui,
+    sans-serif;
+  color: #1e293b;
+  background: var(--edge);
+  border: 0;
+  border-radius: 7px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+#coach button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+#coach .arrow {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--bg);
+  border: 2px solid var(--edge);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+#coach[data-side="left"] .arrow {
+  left: 100%;
+  border-left: 0;
+  border-bottom: 0;
+}
+#coach[data-side="right"] .arrow {
+  left: 0;
+  border-right: 0;
+  border-top: 0;
+}
+#coach[data-side="top"] .arrow {
+  top: 100%;
+  border-left: 0;
+  border-top: 0;
+}
+#coach[data-side="bottom"] .arrow {
+  top: 0;
+  border-right: 0;
+  border-bottom: 0;
+}
+#coach.shake .card {
+  animation: coach-shake 0.4s ease-in-out;
+}
+@keyframes coach-in {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+@keyframes coach-shake {
+  20%,
+  60% {
+    translate: -6px 0;
+  }
+  40%,
+  80% {
+    translate: 6px 0;
+  }
+}
+
+@media (max-width: 900px) {
+  #body {
+    flex-direction: column;
+  }
+  #views {
+    min-height: 360px;
+    flex: none;
+  }
+  #panel.open {
+    width: auto;
+    height: 460px;
+    border-left-width: 0;
+    border-top-width: 1px;
+  }
+  #panel iframe {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #panel,
+  #coach {
+    transition: none;
+  }
+  #coach .card,
+  #coach.shake .card,
+  #welcome[open] {
+    animation: none;
+  }
+}

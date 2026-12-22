@@ -1,0 +1,13 @@
+node_modules
+.output
+.wxt
+dist-demo
+.git
+.github
+.env*
+docs
+Dockerfile
+.dockerignore
+stack.yml
+README.md
+PRIVACY.md

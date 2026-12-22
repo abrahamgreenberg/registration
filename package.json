@@ -10,6 +10,8 @@
     "build": "wxt build",
     "zip": "wxt zip",
     "demo": "pnpm build && node scripts/demo/film.mjs",
+    "demo:site": "pnpm build && node scripts/demo/build-site.mjs",
+    "demo:serve": "pnpm demo:site && node scripts/demo/serve-site.mjs",
     "version:bump": "node scripts/bump-version.mjs",
     "compile": "tsc --noEmit",
     "postinstall": "wxt prepare",

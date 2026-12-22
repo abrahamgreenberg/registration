@@ -1,6 +1,6 @@
 # Registration Copilot
 
-# Registration Copilot
+<!-- demo page: https://github.com/abrahamgreenberg/VPS/tree/main/skills/deploy-to-vps -->
 
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/hjeaoaggianlncimnolmbppeplabhaha?logo=googlechrome&logoColor=white&label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/registration-copilot/hjeaoaggianlncimnolmbppeplabhaha)
 [![CI](https://github.com/abrahamgreenberg/registration/actions/workflows/ci.yml/badge.svg)](https://github.com/abrahamgreenberg/registration/actions/workflows/ci.yml)
